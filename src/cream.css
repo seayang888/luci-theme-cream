@@ -477,6 +477,29 @@ ul.tabs li.active a {
 	}
 }
 
+/* ---------- 两列键值表 ----------
+ * 状态概览、系统信息这类页面不用 .cbi-value，而是 .table > .tr > .td 的表布局。
+ * table-layout:auto 时浏览器会把标签列摊到近一半宽，值被挤到屏幕中间、右半边空着，
+ * 这里改成定宽标签列，值列吃满剩余宽度。 */
+.cbi-section .table {
+	table-layout: fixed;
+	margin-bottom: 0;
+}
+
+.cbi-section .table .tr > .td:first-child,
+.cbi-section .table .tr > .th:first-child {
+	width: 190px !important;
+}
+
+/* 三列及以上的真表格（接口列表、DHCP 租约等）交还给浏览器自动分配 */
+.cbi-section .table:has(.tr > :nth-child(3)) {
+	table-layout: auto;
+}
+
+.cbi-section .table:has(.tr > :nth-child(3)) .tr > :first-child {
+	width: auto;
+}
+
 .cbi-value-description {
 	color: var(--cr-ink-3);
 	font-size: 11px;
