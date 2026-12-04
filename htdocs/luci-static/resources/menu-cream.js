@@ -18,19 +18,96 @@ const ITEM_ICONS = {
 	hosts: '💻', static: '📌', dns: '🌐', ipset: '🧷',
 	system: '⚙️', admin: '🔑', software: '📦', startup: '🚀', cron: '⏰',
 	mounts: '💽', led: '💡', flash: '💾', reboot: '🔄', backup: '🗂️',
-	packages: '📦', opkg: '📦', language: '🈶', sshkeys: '🗝️',
+	packages: '📦', opkg: '📦', package_manager: '📦', language: '🈶', sshkeys: '🗝️',
 	log: '📜', syslog: '📜', kernel: '🧾', systemlog: '🧾', dmesg: '🧾',
-	statistics: '📊', graphs: '📈', bandwidth: '🎚️', nlbw: '🎚️',
+	processes: '🧵', iptables: '🛡️', load: '📉', bandwidth: '🎚️', nlbwmon: '🎚️',
+	statistics: '📊', graphs: '📈', nlbw: '🎚️',
 	vpn: '🔒', openvpn: '🔐', wireguard: '🧵', zerotier: '🌌',
 	docker: '🐳', containers: '📦', images: '🖼️', networks: '🕸️',
 	ports: '🔢', vlan: '🎨', macs: '🏷️', mirror: '🔁', isolation: '🚧',
 	eee: '🌱', lldp: '📋', qos: '🎚️', bonding: '🔗', multicast: '📮',
 	uart: '🔧', fan: '🌀', poe: '⚡', reboot2: '🔄', logout: '🚪',
-	tools: '🧰', terminal: '⌨️', ttyd: '⌨️', filebrowser: '🗂️'
+	tools: '🧰', terminal: '⌨️', ttyd: '⌨️', filebrowser: '🗂️',
+	daed: '🧦', openclash: '🐱', clash: '🐱', passwall: '🧦', passwall2: '🧦',
+	shadowsocksr: '🧦', ssrplus: '🧦', v2ray: '🚀', byedpi: '🧦'
 };
 
-function cream_icon(map, name, fallback) {
-	return map[name] || fallback || '·';
+/*
+ * 按完整菜单路径匹配，比只认节点名可靠：同一个名字（如 firewall）在
+ * 状态、网络、防火墙几个分组里含义完全不同。
+ */
+const PATH_ICONS = {
+	'status/overview': '🌤️', 'status/routes': '🧭', 'status/firewall': '🛡️',
+	'status/syslog': '📜', 'status/processes': '🧵', 'status/realtime': '📈',
+	'status/iptables': '🛡️', 'status/load': '📉', 'status/bandwidth': '🎚️',
+	'status/nlbwmon': '📊', 'status/iptables6': '🛡️',
+	'system/system': '⚙️', 'system/admin': '🔑', 'system/admin/sshkeys': '🗝️',
+	'system/software': '📦', 'system/package_manager': '📦', 'system/opkg': '📦',
+	'system/startup': '🚀', 'system/crontab': '⏰', 'system/mounts': '💽',
+	'system/leds': '💡', 'system/flash': '💾', 'system/reboot': '🔄',
+	'system/backup': '🗂️', 'system/terminal': '⌨️', 'system/language': '🈶',
+	'system/upgrade': '⬆️', 'system/attendedsysupgrade': '⬆️',
+	'network/network': '🔌', 'network/routes': '🧭', 'network/dhcp': '🕸️',
+	'network/dns': '🌐', 'network/diagnostics': '🔍', 'network/hosts': '💻',
+	'network/switch': '🔀', 'network/wireless': '📶', 'network/firewall': '🛡️',
+	'services/services': '🧩', 'services/daed': '🧦', 'services/openclash': '🐱',
+	'vpn/vpn': '🔒', 'docker/docker': '🐳', 'statistics/statistics': '📊'
+};
+
+/*
+ * 节点名和路径都没命中的兜底：按标题关键字猜一个像样的图标。
+ * 顺序有意义，先精确后宽泛，否则「系统日志」会被「系统」那条先吃掉。
+ */
+const TITLE_RULES = [
+	[/防火墙|firewall|iptables/i, '🛡️'],
+	[/系统日志|syslog/i, '📜'],
+	[/内核日志|dmesg|kernel/i, '🧾'],
+	[/进程|process/i, '🧵'],
+	[/软件包|package|opkg/i, '📦'],
+	[/升级|upgrade|刷机/i, '⬆️'],
+	[/备份|恢复|backup/i, '🗂️'],
+	[/重启|关机|reboot/i, '🔄'],
+	[/终端|命令行|terminal|ttyd/i, '⌨️'],
+	[/挂载|磁盘|mount|disk/i, '💽'],
+	[/计划任务|cron|定时/i, '⏰'],
+	[/启动项|开机|startup/i, '🚀'],
+	[/路由|route/i, '🧭'],
+	[/接口|interface|端口|port/i, '🔌'],
+	[/dhcp|dns/i, '🌐'],
+	[/诊断|诊断|ping|traceroute|diagnos/i, '🔍'],
+	[/实时|流量|realtime|bandwidth/i, '📈'],
+	[/无线|wifi|wireless/i, '📶'],
+	[/交换机|switch|vlan/i, '🔀'],
+	[/主机|host|客户端|client/i, '💻'],
+	[/代理|clash|daed|passwall|v2ray|ssr|分流/i, '🧦'],
+	[/统计|图表|statistic|graph|nlbw/i, '📊'],
+	[/容器|docker|镜像/i, '🐳'],
+	[/vpn|openvpn|wireguard|zerotier/i, '🔒'],
+	[/权限|管理权|密码|admin|ssh/i, '🔑'],
+	[/系统|system|设置|配置/i, '⚙️'],
+	[/网络|network|网卡/i, '📡'],
+	[/服务|service|应用|app/i, '🧩']
+];
+
+function cream_icon(ctx) {
+	const path = ctx.path || '';
+	const name = ctx.name || '';
+	const title = ctx.title ? String(ctx.title) : '';
+
+	if (PATH_ICONS[path])
+		return PATH_ICONS[path];
+	if (ITEM_ICONS[name])
+		return ITEM_ICONS[name];
+
+	const hay = path + ' ' + name + ' ' + title;
+	for (let i = 0; i < TITLE_RULES.length; i++)
+		if (TITLE_RULES[i][0].test(hay))
+			return TITLE_RULES[i][1];
+
+	if (ctx.group && GROUP_ICONS[ctx.group])
+		return GROUP_ICONS[ctx.group];
+
+	return '📄';
 }
 
 return baseclass.extend({
@@ -132,7 +209,10 @@ return baseclass.extend({
 
 			if (!level) {
 				const kids = [
-					E('span', { 'class': 'ci' }, [ cream_icon(GROUP_ICONS, child.name, '·') ]),
+					E('span', { 'class': 'ci' }, [ cream_icon({
+						path: child.name, name: child.name,
+						title: _(child.title), group: child.name
+					}) ]),
 					E('span', { 'class': 'cl' }, [ _(child.title) ])
 				];
 
@@ -167,7 +247,10 @@ return baseclass.extend({
 				const kids = [];
 
 				if (level === 1)
-					kids.push(E('span', { 'class': 'ci' }, [ cream_icon(ITEM_ICONS, child.name, '·') ]));
+					kids.push(E('span', { 'class': 'ci' }, [ cream_icon({
+						path: childUrl, name: child.name,
+						title: _(child.title), group: url.split('/')[0]
+					}) ]));
 
 				kids.push(E('span', { 'class': 'cl' }, [ _(child.title) ]));
 

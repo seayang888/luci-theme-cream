@@ -39,7 +39,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.0.9-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.1.0-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.9-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.1.0-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +71,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.9）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.1.0）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -209,6 +209,12 @@ rm -f /tmp/luci-indexcache*; /etc/init.d/uhttpd restart
 
 浏览器 `Ctrl + F5`，主题列表里就有 Cream 了。
 
+
+**侧栏有些菜单项前面没图标（只有一个小圆点）** —— 图标是按菜单节点名查表给的，
+LuCI 各版本、各插件的节点名不统一（比如 25.x 的软件包叫 `package_manager`、
+保守式升级叫 `at_sysupgrade`、第三方代理叫 `daed` / `openclash`），查不到就退化成
+一个点。1.1.0 起改成三级匹配：先按完整路径（`status/firewall`）、再按节点名、
+最后按标题关键字兜底，实在认不出来就用所属分组的图标，不会再出现空白项。
 
 **页面还是 bootstrap 样式，右上角有个 `THEME FALLBACK` 徽章** —— 点它能看到具体报错。
 最常见的是模板路径不对：LuCI 只会在 `/usr/share/ucode/luci/template/themes/<主题名>/`
