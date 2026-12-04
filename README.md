@@ -42,8 +42,9 @@ opkg install /tmp/theme.ipk
 装完浏览器 `Ctrl + F5` 强刷一次，避免旧 CSS 缓存。
 
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
-> 若提示 `Malformed package file`，说明拿到的是 1.0.1 及更早的坏包（当时误用了
-> Debian 的 `ar` 格式，opkg 只认 `tar.gz` 外壳），换 1.0.2 及以上版本即可。
+> 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
+> `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -101,7 +102,7 @@ make package/luci-theme-cream/compile V=s
 │   │   ├── cascade.css                   ← 生成物：bootstrap 基础样式 + 皮肤层
 │   │   └── logo.svg
 │   └── resources/menu-cream.js           侧栏菜单渲染器（图标 / 折叠 / 高亮）
-├── ucode/template/themes/cream/
+├── ucode/luci/template/themes/cream/     → /usr/share/ucode/luci/template/themes/cream/
 │   ├── header.ut                         侧栏 + 顶栏 + 内容容器
 │   ├── footer.ut
 │   └── sysauth.ut                        登录页
@@ -137,6 +138,25 @@ make package/luci-theme-cream/compile V=s
 
 改完 `python3 tools/build.py` 重新打包即可。调图标映射改 `menu-cream.js` 里的
 `GROUP_ICONS` / `ITEM_ICONS`（键是路由名，不是显示标题，所以换语言也不影响）。
+
+## 排错
+
+**页面还是 bootstrap 样式，右上角有个 `THEME FALLBACK` 徽章** —— 点它能看到具体报错。
+最常见的是模板路径不对：LuCI 只会在 `/usr/share/ucode/luci/template/themes/<主题名>/`
+下找 `header.ut`，少一层 `luci` 就会整个回退。装完可以用这两条确认：
+
+```sh
+ls /usr/share/ucode/luci/template/themes/cream/     # 应有 header.ut footer.ut sysauth.ut
+uci get luci.main.mediaurlbase                      # 应为 /luci-static/cream
+```
+
+**改了配置没反应** —— 清缓存：
+
+```sh
+rm -f /tmp/luci-indexcache* ; /etc/init.d/uhttpd restart
+```
+
+浏览器再 `Ctrl + F5`。
 
 ## 已知取舍
 
