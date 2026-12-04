@@ -1,7 +1,12 @@
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
-[ -x /etc/uci-defaults/80_luci-theme-cream ] && /etc/uci-defaults/80_luci-theme-cream
+# 用 sh 显式调用，不依赖文件的可执行位。
+# apk 打包走的是文件系统权限，检出后 exec 位很容易丢（曾经打成 0644），
+# 那时 [ -x ... ] 判断会静默失败，装完主题不注册。
+if [ -f /etc/uci-defaults/80_luci-theme-cream ]; then
+	sh /etc/uci-defaults/80_luci-theme-cream
+fi
 
 /etc/init.d/uhttpd reload >/dev/null 2>&1
 /etc/init.d/nginx reload >/dev/null 2>&1

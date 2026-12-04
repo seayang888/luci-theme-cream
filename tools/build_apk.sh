@@ -59,6 +59,12 @@ mkdir -p "$ROOT/usr/share/ucode"
 cp -a ucode/.                      "$ROOT/usr/share/ucode/"
 cp -a root/etc                     "$ROOT/"
 
+# 权限兜底：Windows / 某些检出方式会丢 exec 位，apk 按文件系统权限入包，
+# 丢了就会打成 0644，装完 uci-defaults 不执行、主题不注册。
+find "$ROOT" -type d -exec chmod 755 {} +
+find "$ROOT" -type f -exec chmod 644 {} +
+chmod 755 "$ROOT/etc/uci-defaults/80_luci-theme-cream"
+
 # --- 3. 安装脚本：apk 的执行时机和参数与 ipk 不同 -------------------------
 # apk 的 pre-deinstall 不带 opkg 的 "remove" 参数，去掉那行判断
 mkdir -p "$WORK/scripts"
@@ -95,6 +101,9 @@ $SUDO "$APK" mkpkg -F "$ROOT" -o "$OUT" \
 # --- 6. 自查：ADB 魔数 + 元数据 + 文件清单 -------------------------------
 head -c3 "$OUT" | grep -q ADB || { echo "包不是 ADB 格式" >&2; exit 1; }
 "$APK" adbdump "$OUT" | grep -q "name: $NAME" || { echo "元数据里没有包名" >&2; exit 1; }
+# uci-defaults 必须是 0755，否则 post-install 里跑不起来
+"$APK" adbdump "$OUT" | grep -A3 "name: 80_luci-theme-cream" | grep -q "mode: 0755" \
+	|| { echo "80_luci-theme-cream 权限不是 0755，装完主题不会注册" >&2; exit 1; }
 
 $SUDO rm -rf "$WORK"
 echo ">>> $OUT ($(wc -c < "$OUT") bytes)"

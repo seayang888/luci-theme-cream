@@ -39,7 +39,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.0.7-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.0.8-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.7-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.0.8-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +71,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.7）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.8）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -182,6 +182,25 @@ make package/luci-theme-cream/compile V=s
 `GROUP_ICONS` / `ITEM_ICONS`（键是路由名，不是显示标题，所以换语言也不影响）。
 
 ## 排错
+
+**apk 版装完提示 OK，但主题列表里没有 Cream、界面也没变** —— 1.0.7 及更早的
+`.apk` 包里 `/etc/uci-defaults/80_luci-theme-cream` 的权限被打成了 `0644`
+（apk 按文件系统权限入包，git 检出到 Windows 时 exec 位丢了），而 post-install
+里用 `[ -x ... ]` 判断，权限不够就静默跳过，脚本最后又是 `exit 0`，所以只看到
+一句 OK。1.0.8 起权限固定为 `0755`，post-install 也改成 `sh` 显式调用，不再依赖
+exec 位。
+
+已经装了坏包的机器不用重装，跑一次就行：
+
+```sh
+chmod +x /etc/uci-defaults/80_luci-theme-cream
+sh /etc/uci-defaults/80_luci-theme-cream
+uci show luci | grep -i cream     # 应能看到 themes.Cream 和 mediaurlbase
+rm -f /tmp/luci-indexcache*; /etc/init.d/uhttpd restart
+```
+
+浏览器 `Ctrl + F5`，主题列表里就有 Cream 了。
+
 
 **页面还是 bootstrap 样式，右上角有个 `THEME FALLBACK` 徽章** —— 点它能看到具体报错。
 最常见的是模板路径不对：LuCI 只会在 `/usr/share/ucode/luci/template/themes/<主题名>/`
