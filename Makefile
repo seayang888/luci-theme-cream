@@ -3,12 +3,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-cream
-PKG_VERSION:=1.0.5
+PKG_VERSION:=1.0.6
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=seayang888 <sniumail@gmail.com>
 
-LUCI_TITLE:=LuCI Cream theme (奶油风主题)
+LUCI_TITLE:=LuCI Cream theme (奶油风主题 · 淡蓝)
 LUCI_DEPENDS:=+luci-base
 PKG_PROVIDES:=luci-theme
 

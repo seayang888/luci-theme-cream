@@ -77,7 +77,7 @@ def stage():
         "Architecture: all\n"
         "Installed-Size: 200\n"
         "Maintainer: seayang888 <sniumail@gmail.com>\n"
-        "Description: LuCI Cream theme - 奶油风主题，暖色圆角虚线卡片 + 粉紫渐变导航。\n"
+        "Description: LuCI Cream theme - 奶油风主题（淡蓝版），圆角虚线卡片 + 淡蓝渐变导航。\n"
         " 基于 luci-theme-bootstrap 的布局与运行逻辑重绘皮肤，适用于 OpenWrt /\n"
         " ImmortalWrt 23.05 及以上（ucode 模板）版本。\n" % (pkg, ver, rel, pkg, pkg)
     )

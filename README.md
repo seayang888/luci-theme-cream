@@ -1,6 +1,9 @@
 # luci-theme-cream
 
-> 奶油风 LuCI 主题 —— 暖奶油底色、粉紫渐变胶囊菜单、虚线圆角卡片。
+> 奶油风 LuCI 主题 —— 淡蓝底色、蓝青渐变胶囊菜单、虚线圆角卡片。
+>
+> **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
+> 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
 
 ![preview](docs/preview.png)
 
@@ -9,7 +12,7 @@ OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只�
 
 ## 特性
 
-- **暖色系视觉**：奶油底 + 粉紫渐变，卡片用虚线描边 + 大圆角，风格舒服不刺眼
+- **淡蓝视觉**：冷白蓝底 + 蓝青渐变，卡片用虚线描边 + 大圆角，长时间看不累眼
 - **侧栏导航**：分组可折叠、当前页自动展开并高亮、按路由名映射图标
 - **自适应**：≥1180px 宽屏把「键 / 值」信息排成两列（一屏看到双倍信息量），
   窄屏自动单列，≤854px 手机端侧栏变成抽屉
@@ -33,7 +36,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.2-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.0.6-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -44,7 +47,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.6）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -127,14 +130,21 @@ make package/luci-theme-cream/compile V=s
 
 ```css
 :root {
-	--cr-bg: #fdf7f2;        /* 页面底色 */
-	--cr-ink: #6b5862;       /* 主文字 */
-	--cr-ink-2: #9c8791;     /* 次要文字 */
-	--cr-line-2: #f0d5cc;    /* 虚线 / 描边 */
-	--cr-grad: linear-gradient(100deg, #bda4f2 0%, #eda0c6 100%);  /* 主渐变 */
+	--cr-bg: #f2f7fd;        /* 页面底色（淡蓝） */
+	--cr-ink: #3c5165;       /* 主文字（冷灰蓝） */
+	--cr-ink-2: #74899d;     /* 次要文字 */
+	--cr-line-2: #cedeef;    /* 虚线 / 描边 */
+	--cr-grad: linear-gradient(100deg, #5b8fd0 0%, #459fb8 100%);  /* 主渐变 */
 	--cr-radius: 20px;       /* 卡片圆角 */
 }
 ```
+
+换成别的色系时，**只改变量会因为还有几十处散落的色值而花掉**（渐变阴影、输入框、
+`emoji` 图标底色等都写死了）。1.0.6 的换色做法是把所有非语义色按 HSL 旋转色相到
+204°–214°，语义色白名单跳过——照这个思路改最省事。
+
+语义色（**不要动**）：`.label.success` 绿 `#4f8f74`、`.label.warning` 黄 `#97723a`、
+`.label.danger` 红 `#af5f74`、`.cbi-button-reset` 粉红、`.cbi-input-invalid` 红。
 
 改完 `python3 tools/build.py` 重新打包即可。调图标映射改 `menu-cream.js` 里的
 `GROUP_ICONS` / `ITEM_ICONS`（键是路由名，不是显示标题，所以换语言也不影响）。
@@ -162,7 +172,7 @@ rm -f /tmp/luci-indexcache* ; /etc/init.d/uhttpd restart
 
 - 侧栏图标用系统 emoji，包体小、加载快，代价是不同系统下画风略有差异；
   想要统一的线性图标得再塞一套 SVG sprite。
-- 只做浅色。参考风格本身就是暖色浅调，系统深色偏好会被忽略（header 不写
+- 只做浅色。参考风格本身就是浅调，系统深色偏好会被忽略（header 不写
   `data-darkmode`）。
 
 ## 维护者
