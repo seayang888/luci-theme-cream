@@ -7,3 +7,5 @@ pkgroot/
 .DS_Store
 Thumbs.db
 __pycache__/
+.cache/
+.build-apk/

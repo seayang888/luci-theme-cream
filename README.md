@@ -23,7 +23,31 @@ OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只�
 
 ## 安装
 
-### 方式一：直接装 ipk（推荐）
+先看路由器用哪个包管理器，两种格式不能混用：
+
+```sh
+apk --version 2>/dev/null && echo "→ 用 .apk"      # OpenWrt 25.12 及以后
+opkg --version 2>/dev/null && echo "→ 用 .ipk"     # OpenWrt 24.10 及更早
+```
+
+### OpenWrt 25.12+ / ImmortalWrt 25.x：装 .apk
+
+从 [Releases](../../releases) 下载 `luci-theme-cream-*-r1.apk`，固定直链：
+
+```
+https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-theme-cream.apk
+```
+
+```sh
+scp luci-theme-cream-1.0.7-r1.apk root@192.168.1.1:/tmp/theme.apk
+ssh root@192.168.1.1
+apk add --allow-untrusted /tmp/theme.apk
+```
+
+`--allow-untrusted` 是必须的：这个包没拿 OpenWrt 官方密钥签名，apk 默认拒绝
+未签名包。忽略那行 `UNTRUSTED signature` 警告即可，它只是提示来源未验证。
+
+### OpenWrt 24.10 及更早：装 .ipk
 
 从 [Releases](../../releases) 下载 `luci-theme-cream_*_all.ipk`。
 
@@ -36,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.6-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.0.7-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -47,17 +71,25 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.6）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.7）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
 ```sh
 git clone https://github.com/seayang888/luci-theme-cream.git
 cd luci-theme-cream
-python3 tools/build.py          # 产物在 dist/
+python3 tools/build.py          # ipk，产物在 dist/
+./tools/build_apk.sh            # apk，产物在 dist/
 ```
 
-只需要 Python 3，Windows / macOS / Linux 都能跑，不依赖 `ar` / `dpkg-deb` / OpenWrt SDK。
+两条命令都不需要 OpenWrt SDK。`build.py` 只要 Python 3，Windows / macOS / Linux
+都能跑；`build_apk.sh` 需要 Linux 或 WSL（Windows 下用 `wsl ./tools/build_apk.sh`），
+因为要执行 apk-tools 的静态二进制。
+
+`build_apk.sh` 会自己从 Alpine 官方源拉一份 `apk.static` 缓存到 `.cache/`，
+然后用它的 `mkpkg` 打包。为什么不能像 ipk 那样拿 Python 手写：OpenWrt 25.12 的
+`.apk` 是 apk-tools 3 的 ADB 格式（文件头魔数 `ADBd`），里面是哈希过的分块结构，
+和 tar 没半点关系，手写基本等于重写一个 apk。
 
 产出的 `.ipk` 与官方 `ipkg-build` 完全同构 —— 是 **gzip 压缩的 tar 外壳**，里面三个文件：
 
