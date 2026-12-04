@@ -17,6 +17,20 @@ jobs:
       - name: Build package
         run: python3 tools/build.py
 
+      - name: Verify ipk format
+        run: |
+          f=$(ls dist/*.ipk)
+          echo "checking $f"
+          head -c2 "$f" | od -An -tx1 | tr -d ' \n' | grep -qx '1f8b' \
+            || { echo "::error::ipk 不是 gzip 外壳（opkg 会报 Malformed package file）"; exit 1; }
+          for m in ./debian-binary ./data.tar.gz ./control.tar.gz; do
+            tar tzf "$f" | grep -qx "$m" || { echo "::error::缺少外层成员 $m"; exit 1; }
+          done
+          [ "$(tar xzf "$f" -O ./debian-binary)" = "2.0" ] \
+            || { echo "::error::debian-binary 内容应为 2.0"; exit 1; }
+          tar xzf "$f" -O ./control.tar.gz | tar tzf - | grep -qx './control' \
+            || { echo "::error::control.tar.gz 里没有 ./control"; exit 1; }
+
       - name: Check generated CSS is up to date
         run: |
           if ! git diff --quiet -- htdocs/luci-static/cream/cascade.css; then
@@ -43,6 +57,8 @@ jobs:
         with:
           name: luci-theme-cream-ipk
           path: dist
+      - name: Add version-less alias
+        run: cp dist/luci-theme-cream_*_all.ipk dist/luci-theme-cream_all.ipk
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*.ipk

@@ -93,57 +93,77 @@ def stage():
                 open(p, "wb").write(data)
 
 
-def tar_gz(base):
+def _dir_entry(tar, name):
+    ti = tarfile.TarInfo(name)
+    ti.type, ti.mode, ti.mtime = tarfile.DIRTYPE, 0o755, STAMP
+    ti.uid = ti.gid = 0
+    ti.uname = ti.gname = "root"
+    tar.addfile(ti)
+
+
+def _file_entry(tar, name, data, mode=0o644):
+    ti = tarfile.TarInfo(name)
+    ti.size, ti.mode, ti.mtime = len(data), mode, STAMP
+    ti.uid = ti.gid = 0
+    ti.uname = ti.gname = "root"
+    tar.addfile(ti, io.BytesIO(data))
+
+
+def _gz_tar(build):
+    """gzip 压缩的 tar，mtime 固定，保证可重复构建"""
     buf = io.BytesIO()
     with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w", format=tarfile.GNU_FORMAT) as tar:
-            for dp, dns, fns in os.walk(base):
-                dns.sort()
-                for d in dns:  # 先写目录项，权限 755
-                    rel = "./" + os.path.relpath(os.path.join(dp, d), base).replace("\\", "/")
-                    ti = tarfile.TarInfo(rel)
-                    ti.type, ti.mode, ti.mtime = tarfile.DIRTYPE, 0o755, STAMP
-                    ti.uid = ti.gid = 0
-                    ti.uname = ti.gname = "root"
-                    tar.addfile(ti)
-                for f in sorted(fns):
-                    full = os.path.join(dp, f)
-                    rel = "./" + os.path.relpath(full, base).replace("\\", "/")
-                    data = open(full, "rb").read()
-                    ti = tarfile.TarInfo(rel)
-                    ti.mtime, ti.uid, ti.gid = STAMP, 0, 0
-                    ti.uname = ti.gname = "root"
-                    ti.mode = 0o755 if (os.path.basename(rel) in EXEC
-                                        or rel.startswith("./etc/uci-defaults/")
-                                        or rel.endswith(".sh")) else 0o644
-                    ti.size = len(data)
-                    tar.addfile(ti, io.BytesIO(data))
+            build(tar)
     return buf.getvalue()
 
 
-def ar(members):
-    out = bytearray(b"!<arch>\n")
-    for name, data in members:
-        if len(data) % 2:
-            data += b"\n"
-        out += ("{:<16}{:<12}{:<6}{:<6}{:<8}{:<10}`\n".format(
-            name, STAMP, 0, 0, "100644", len(data))).encode("ascii") + data
-    return bytes(out)
+def tree_tar_gz(base):
+    """把目录打成 tar.gz，条目以 ./ 开头（与 OpenWrt ipkg-build 一致）"""
+    def build(tar):
+        _dir_entry(tar, "./")
+        for dp, dns, fns in os.walk(base):
+            dns.sort()
+            for d in dns:
+                rel = "./" + os.path.relpath(os.path.join(dp, d), base).replace("\\", "/")
+                _dir_entry(tar, rel + "/")
+            for f in sorted(fns):
+                full = os.path.join(dp, f)
+                rel = "./" + os.path.relpath(full, base).replace("\\", "/")
+                mode = 0o755 if (os.path.basename(rel) in EXEC
+                                 or rel.startswith("./etc/uci-defaults/")
+                                 or rel.endswith(".sh")) else 0o644
+                _file_entry(tar, rel, open(full, "rb").read(), mode)
+    return _gz_tar(build)
+
+
+def ipk(data_tar, control_tar):
+    """
+    OpenWrt 的 ipk 是「gzip 压缩的 tar」外壳，内含三个文件：
+        ./debian-binary  内容 2.0\\n
+        ./data.tar.gz
+        ./control.tar.gz
+    注意：这不是 Debian 的 ar 格式，opkg 只认这种 tar 外壳。
+    """
+    def build(tar):
+        _file_entry(tar, "./debian-binary", b"2.0\n")
+        _file_entry(tar, "./data.tar.gz", data_tar)
+        _file_entry(tar, "./control.tar.gz", control_tar)
+    return _gz_tar(build)
 
 
 def main():
     pkg, ver, rel = meta()
     build_css()
     stage()
-    ipk = ar([
-        ("debian-binary", b"2.0\n"),
-        ("control.tar.gz", tar_gz(os.path.join(REPO, "build", "CONTROL"))),
-        ("data.tar.gz", tar_gz(STAGE)),
-    ])
+    blob = ipk(
+        tree_tar_gz(STAGE),
+        tree_tar_gz(os.path.join(REPO, "build", "CONTROL")),
+    )
     os.makedirs(DIST, exist_ok=True)
     dest = os.path.join(DIST, "%s_%s-r%s_all.ipk" % (pkg, ver, rel))
-    open(dest, "wb").write(ipk)
-    print("built %s (%d bytes)" % (dest, len(ipk)))
+    open(dest, "wb").write(blob)
+    print("built %s (%d bytes)" % (dest, len(blob)))
     return 0
 
 

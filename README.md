@@ -22,16 +22,28 @@ OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只�
 
 ### 方式一：直接装 ipk（推荐）
 
-从 [Releases](../../releases) 下载 `luci-theme-cream_*_all.ipk`，然后：
+从 [Releases](../../releases) 下载 `luci-theme-cream_*_all.ipk`。
+
+固定直链（永远指向最新版，脚本里可以直接用）：
+
+```
+https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-theme-cream_all.ipk
+```
+
+装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.1-r1_all.ipk root@192.168.1.1:/tmp/
+scp luci-theme-cream_1.0.2-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
-opkg install /tmp/luci-theme-cream_1.0.1-r1_all.ipk
+opkg install /tmp/theme.ipk
 ```
 
 也可以在 LuCI 里 **系统 → 软件包 → 上传软件包** 安装。
 装完浏览器 `Ctrl + F5` 强刷一次，避免旧 CSS 缓存。
+
+> 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
+> 若提示 `Malformed package file`，说明拿到的是 1.0.1 及更早的坏包（当时误用了
+> Debian 的 `ar` 格式，opkg 只认 `tar.gz` 外壳），换 1.0.2 及以上版本即可。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -41,7 +53,19 @@ cd luci-theme-cream
 python3 tools/build.py          # 产物在 dist/
 ```
 
-只需要 Python 3，Windows / macOS / Linux 都能跑（脚本自带 ar + tar.gz 打包逻辑）。
+只需要 Python 3，Windows / macOS / Linux 都能跑，不依赖 `ar` / `dpkg-deb` / OpenWrt SDK。
+
+产出的 `.ipk` 与官方 `ipkg-build` 完全同构 —— 是 **gzip 压缩的 tar 外壳**，里面三个文件：
+
+```
+./debian-binary      内容只有 2.0\n
+./data.tar.gz        实际文件，条目以 ./ 开头、目录项在前
+./control.tar.gz     含 ./control、./postinst、./prerm
+```
+
+> 注意这不是 Debian 的 `ar` 归档。用 `ar` 打包出的包 `dpkg-deb -I` 能读，
+> 但opkg 会直接报 `pkg_init_from_file: Malformed package file`。
+> CI 里有一段格式校验，就是专门防这个坑再次出现。
 
 ### 方式三：当 feed 用 SDK 编译
 
