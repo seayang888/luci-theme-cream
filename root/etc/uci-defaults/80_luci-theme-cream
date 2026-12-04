@@ -1,0 +1,18 @@
+#!/bin/sh
+# 首次启动 / 安装时注册并启用 cream 主题
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+
+# 本主题只提供 ucode 模板，需要 LuCI >= 23.05
+[ -d /usr/share/ucode/luci/template ] || exit 0
+
+[ -e /etc/config/luci ] || touch /etc/config/luci
+
+uci -q batch <<-EOF >/dev/null 2>&1
+	set luci.themes.Cream='/luci-static/cream'
+	set luci.main.mediaurlbase='/luci-static/cream'
+	commit luci
+EOF
+
+rm -f /tmp/luci-indexcache* 2>/dev/null
+
+exit 0

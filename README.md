@@ -1,0 +1,133 @@
+# luci-theme-cream
+
+> 奶油风 LuCI 主题 —— 暖奶油底色、粉紫渐变胶囊菜单、虚线圆角卡片。
+
+![preview](docs/preview.png)
+
+OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只有一个纯前端皮肤：
+不需要编译 C 代码、`Architecture: all`、安装包约 23 KB，x86 / ARM / MIPS 全都通用。
+
+## 特性
+
+- **暖色系视觉**：奶油底 + 粉紫渐变，卡片用虚线描边 + 大圆角，风格舒服不刺眼
+- **侧栏导航**：分组可折叠、当前页自动展开并高亮、按路由名映射图标
+- **自适应**：≥1180px 宽屏把「键 / 值」信息排成两列（一屏看到双倍信息量），
+  窄屏自动单列，≤854px 手机端侧栏变成抽屉
+- **不破坏功能**：皮肤是叠在官方 bootstrap 样式表之上的一层，
+  CBI 表单、表格、状态页、第三方 app 的自定义页面都照常工作
+- **登录页**单独重绘
+- **无外部依赖**：图标用系统 emoji，不加载任何字体/图标 CDN，离线路由器也能正常显示
+
+## 安装
+
+### 方式一：直接装 ipk（推荐）
+
+从 [Releases](../../releases) 下载 `luci-theme-cream_*_all.ipk`，然后：
+
+```sh
+scp luci-theme-cream_1.0.1-r1_all.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1
+opkg install /tmp/luci-theme-cream_1.0.1-r1_all.ipk
+```
+
+也可以在 LuCI 里 **系统 → 软件包 → 上传软件包** 安装。
+装完浏览器 `Ctrl + F5` 强刷一次，避免旧 CSS 缓存。
+
+### 方式二：自己打包（不需要 OpenWrt SDK）
+
+```sh
+git clone https://github.com/seayang888/luci-theme-cream.git
+cd luci-theme-cream
+python3 tools/build.py          # 产物在 dist/
+```
+
+只需要 Python 3，Windows / macOS / Linux 都能跑（脚本自带 ar + tar.gz 打包逻辑）。
+
+### 方式三：当 feed 用 SDK 编译
+
+```sh
+cd openwrt
+echo "src-git cream https://github.com/seayang888/luci-theme-cream.git" >> feeds.conf.default
+./scripts/feeds update cream
+./scripts/feeds install luci-theme-cream
+make menuconfig     # LuCI -> Themes -> luci-theme-cream
+make package/luci-theme-cream/compile V=s
+```
+
+## 切换与卸载
+
+- 切换：**系统 → 系统 → 语言和界面 → 设计**，选 `Cream`（回退选 `Bootstrap`）
+- 卸载：`opkg remove luci-theme-cream`，会自动把界面切回 bootstrap 并注销主题项，不会白屏
+
+## 兼容性
+
+| 项目 | 说明 |
+| --- | --- |
+| 模板体系 | ucode 模板，需要 **OpenWrt / ImmortalWrt 23.05+**（24.10 已验证结构兼容） |
+| 22.03 及更早 | 老版本是 Lua 模板，本包不适用；安装脚本会检测 `/usr/share/ucode/luci/template`，不存在就不激活，不会弄坏现有界面 |
+| 架构 | `Architecture: all` |
+| 依赖 | `luci-base`、`luci-theme-bootstrap`（后者作兜底主题，系统默认自带） |
+
+## 目录结构
+
+```
+├── Makefile                              OpenWrt / luci.mk 打包入口
+├── htdocs/luci-static/
+│   ├── cream/
+│   │   ├── cascade.css                   ← 生成物：bootstrap 基础样式 + 皮肤层
+│   │   └── logo.svg
+│   └── resources/menu-cream.js           侧栏菜单渲染器（图标 / 折叠 / 高亮）
+├── ucode/template/themes/cream/
+│   ├── header.ut                         侧栏 + 顶栏 + 内容容器
+│   ├── footer.ut
+│   └── sysauth.ut                        登录页
+├── root/etc/uci-defaults/80_luci-theme-cream   注册主题并启用
+├── src/
+│   ├── cascade-base.css                  官方 bootstrap 样式表（Apache-2.0，仅作底座）
+│   └── cream.css                         ★ 皮肤层，改配色就改这里
+└── tools/build.py                        无 SDK 打包脚本
+```
+
+`cascade.css` 是 **`src/cascade-base.css` + `src/cream.css` 拼接**出来的。
+拆成两段的原因：前半段保证所有 LuCI 页面功能正常（表单控件、表格、弹窗、状态组件），
+后半段才是视觉改造 —— 这样升级 LuCI 时把 `cascade-base.css` 换个新版本即可，
+皮肤层不用跟着重写。
+
+> 生成物 `cascade.css` 是提交进仓库的，这样 `feeds install` 后不跑脚本也能直接编译。
+> CI 会校验它与 `src/` 是否一致，不一致直接报错。
+
+## 改配色
+
+`src/cream.css` 顶部一组 CSS 变量就是全部配色：
+
+```css
+:root {
+	--cr-bg: #fdf7f2;        /* 页面底色 */
+	--cr-ink: #6b5862;       /* 主文字 */
+	--cr-ink-2: #9c8791;     /* 次要文字 */
+	--cr-line-2: #f0d5cc;    /* 虚线 / 描边 */
+	--cr-grad: linear-gradient(100deg, #bda4f2 0%, #eda0c6 100%);  /* 主渐变 */
+	--cr-radius: 20px;       /* 卡片圆角 */
+}
+```
+
+改完 `python3 tools/build.py` 重新打包即可。调图标映射改 `menu-cream.js` 里的
+`GROUP_ICONS` / `ITEM_ICONS`（键是路由名，不是显示标题，所以换语言也不影响）。
+
+## 已知取舍
+
+- 侧栏图标用系统 emoji，包体小、加载快，代价是不同系统下画风略有差异；
+  想要统一的线性图标得再塞一套 SVG sprite。
+- 只做浅色。参考风格本身就是暖色浅调，系统深色偏好会被忽略（header 不写
+  `data-darkmode`）。
+
+## 维护者
+
+seayang888 · [github.com/seayang888](https://github.com/seayang888) · sniumail@gmail.com
+
+## 致谢与许可
+
+- 布局、JS 运行逻辑与基础样式来自 [openwrt/luci](https://github.com/openwrt/luci) 的
+  `luci-theme-bootstrap`，遵循 Apache License 2.0
+- 本仓库的皮肤层、菜单渲染器、打包脚本同样以 **Apache-2.0** 发布，见 [LICENSE](LICENSE)
+- 非 OpenWrt 官方项目，属第三方主题；据 Apache-2.0 要求，分发时请保留出处说明

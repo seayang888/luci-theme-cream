@@ -1,0 +1,13 @@
+#!/bin/sh
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+[ "$1" = "remove" ] || exit 0
+
+if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/cream" ]; then
+	uci -q set luci.main.mediaurlbase='/luci-static/bootstrap'
+fi
+
+uci -q delete luci.themes.Cream
+uci -q commit luci
+rm -f /tmp/luci-indexcache* 2>/dev/null
+
+exit 0

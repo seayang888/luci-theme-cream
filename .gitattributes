@@ -1,0 +1,7 @@
+# 统一换行符：脚本/CSS/模板必须保持 LF，否则在路由器上会跑不起来
+* text=auto eol=lf
+
+*.png binary
+*.ipk binary
+*.jpg binary
+*.gif binary
