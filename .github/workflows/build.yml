@@ -61,9 +61,18 @@ jobs:
           # apk-tools 3 的 ADB 容器，魔数 "ADB"。不是 gzip/tar，改后缀也装不上
           head -c3 "$f" | grep -qx 'ADB' \
             || { echo "::error::不是 ADB 格式的 .apk（apk add 会报 file format not supported）"; exit 1; }
-          # 必须有 post-install 脚本，否则装完不会自动启用主题
-          grep -qa 'post-install' "$f" \
-            || { echo "::error::包内缺少 post-install 脚本"; exit 1; }
+
+          # 用同一份 apk.static 把包回读一遍。注意：脚本正文和文件内容在 ADB 里是
+          # 压缩过的，直接 grep 包文件什么都搜不到，必须走 adbdump。
+          d=$(.cache/apk.static adbdump "$f")
+          echo "$d" | grep -q "name: luci-theme-cream" \
+            || { echo "::error::元数据里没有包名"; exit 1; }
+          echo "$d" | grep -q "post-install:" \
+            || { echo "::error::缺少 post-install 脚本，装完不会自动启用主题"; exit 1; }
+          echo "$d" | grep -q "www/luci-static/cream/cascade.css" \
+            || { echo "::error::包内没有 cascade.css"; exit 1; }
+          echo "$d" | grep -q "usr/share/ucode/luci/template/themes/cream/header.ut" \
+            || { echo "::error::模板路径不对，装完会 THEME FALLBACK"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -94,4 +103,6 @@ jobs:
           ls -l dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*.ipk
+            dist/*.apk
