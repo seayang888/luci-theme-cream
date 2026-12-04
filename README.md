@@ -39,7 +39,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.0.8-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.0.9-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.0.8-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.0.9-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +71,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.8）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.0.9）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -183,12 +183,20 @@ make package/luci-theme-cream/compile V=s
 
 ## 排错
 
-**apk 版装完提示 OK，但主题列表里没有 Cream、界面也没变** —— 1.0.7 及更早的
-`.apk` 包里 `/etc/uci-defaults/80_luci-theme-cream` 的权限被打成了 `0644`
-（apk 按文件系统权限入包，git 检出到 Windows 时 exec 位丢了），而 post-install
-里用 `[ -x ... ]` 判断，权限不够就静默跳过，脚本最后又是 `exit 0`，所以只看到
-一句 OK。1.0.8 起权限固定为 `0755`，post-install 也改成 `sh` 显式调用，不再依赖
-exec 位。
+**apk 版装完提示 OK，但主题列表里没有 Cream、界面也没变** —— 有两个独立原因，
+1.0.7 和 1.0.8 各踩了一个，1.0.9 一起修掉：
+
+1. **1.0.7：脚本权限 0644。** 包内 `/etc/uci-defaults/80_luci-theme-cream` 被打成
+   `0644`（apk 按文件系统权限入包，git 检出到 Windows 时 exec 位丢了），post-install
+   里用 `[ -x ... ]` 判断，权限不够就静默跳过，末尾又是 `exit 0`，所以只看到一句 OK。
+2. **1.0.8：升级不跑 post-install。** apk-tools 3 在**升级**（装过旧版再装新版）时
+   只执行 `pre-upgrade` / `post-upgrade`，**不会**回落到 `post-install`；而 opkg 的
+   `postinst` 是升级也会跑的，所以这条以前一直没暴露。只挂 `post-install` 的包，
+   第二安装起就什么都不做。
+
+1.0.9 起：`post-install` 与 `post-upgrade` 都挂上，打包脚本自检两者缺一即失败；
+文件权限固定 `0755`，脚本改用 `sh` 显式调用不依赖 exec 位；装完还会回显一行
+`luci.theme.Cream=...` 便于确认。
 
 已经装了坏包的机器不用重装，跑一次就行：
 

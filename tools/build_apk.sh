@@ -68,7 +68,12 @@ chmod 755 "$ROOT/etc/uci-defaults/80_luci-theme-cream"
 # --- 3. 安装脚本：apk 的执行时机和参数与 ipk 不同 -------------------------
 # apk 的 pre-deinstall 不带 opkg 的 "remove" 参数，去掉那行判断
 mkdir -p "$WORK/scripts"
+# 关键：apk-tools 3 升级时只跑 pre-upgrade / post-upgrade，不会回落到
+# post-install（opkg 那边 postinst 是升级也会跑的，所以以前没踩到）。
+# 只挂 post-install 的话，"装过旧版再装新版"这条路什么都不会执行，
+# 包安装显示 OK，主题却一个字节都没注册 —— 1.0.8 就栽在这。
 cp tools/pkg/postinst "$WORK/scripts/post-install"
+cp tools/pkg/postinst "$WORK/scripts/post-upgrade"
 sed 's/^\[ "\$1" = "remove" \] || exit 0$//' tools/pkg/prerm > "$WORK/scripts/pre-deinstall"
 chmod 755 "$WORK"/scripts/*
 
@@ -96,11 +101,14 @@ $SUDO "$APK" mkpkg -F "$ROOT" -o "$OUT" \
 	--info "depends:luci-base libc" \
 	--info "provides:luci-theme=${VER}-r${REL}" \
 	--script "post-install:$WORK/scripts/post-install" \
+	--script "post-upgrade:$WORK/scripts/post-upgrade" \
 	--script "pre-deinstall:$WORK/scripts/pre-deinstall"
 
 # --- 6. 自查：ADB 魔数 + 元数据 + 文件清单 -------------------------------
 head -c3 "$OUT" | grep -q ADB || { echo "包不是 ADB 格式" >&2; exit 1; }
 "$APK" adbdump "$OUT" | grep -q "name: $NAME" || { echo "元数据里没有包名" >&2; exit 1; }
+# 升级路径也要能注册：post-upgrade 必须存在，否则装过旧版的机器升级后主题不生效
+"$APK" adbdump "$OUT" | grep -q "post-upgrade:" || { echo "包里没有 post-upgrade，升级后主题不会注册" >&2; exit 1; }
 # uci-defaults 必须是 0755，否则 post-install 里跑不起来
 "$APK" adbdump "$OUT" | grep -A3 "name: 80_luci-theme-cream" | grep -q "mode: 0755" \
 	|| { echo "80_luci-theme-cream 权限不是 0755，装完主题不会注册" >&2; exit 1; }

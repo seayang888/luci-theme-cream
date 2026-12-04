@@ -8,6 +8,9 @@ if [ -f /etc/uci-defaults/80_luci-theme-cream ]; then
 	sh /etc/uci-defaults/80_luci-theme-cream
 fi
 
+# 打一行状态，装完在 apk 输出里就能看到到底注册上没有
+echo "  luci-theme-cream: luci.themes.Cream=$(uci -q get luci.themes.Cream || echo 未注册)"
+
 /etc/init.d/uhttpd reload >/dev/null 2>&1
 /etc/init.d/nginx reload >/dev/null 2>&1
 
