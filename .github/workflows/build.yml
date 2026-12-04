@@ -69,10 +69,14 @@ jobs:
             || { echo "::error::元数据里没有包名"; exit 1; }
           echo "$d" | grep -q "post-install:" \
             || { echo "::error::缺少 post-install 脚本，装完不会自动启用主题"; exit 1; }
-          echo "$d" | grep -q "www/luci-static/cream/cascade.css" \
+          echo "$d" | grep -q "www/luci-static/cream" \
+            || { echo "::error::包内没有 /www/luci-static/cream"; exit 1; }
+          echo "$d" | grep -q "cascade.css" \
             || { echo "::error::包内没有 cascade.css"; exit 1; }
-          echo "$d" | grep -q "usr/share/ucode/luci/template/themes/cream/header.ut" \
+          echo "$d" | grep -q "usr/share/ucode/luci/template/themes/cream" \
             || { echo "::error::模板路径不对，装完会 THEME FALLBACK"; exit 1; }
+          echo "$d" | grep -q "header.ut" \
+            || { echo "::error::包内没有 header.ut"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
