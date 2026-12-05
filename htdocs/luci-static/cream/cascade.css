@@ -3556,14 +3556,16 @@ input[type="submit"]:hover {
 #cream-login .cbi-map {
 	position: relative;
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	width: 26rem;
 	max-width: 100%;
 	margin-inline-start: 5%;
-	padding: 2.5rem 1.75rem;
-	background: linear-gradient(180deg, rgba(247, 251, 255, .60), rgba(232, 242, 252, .70));
-	-webkit-backdrop-filter: blur(22px) saturate(1.06);
-	backdrop-filter: blur(22px) saturate(1.06);
+	/* 卡片整体上移：顶部留 13vh，底部留 2.5rem */
+	padding: clamp(2.25rem, 13vh, 7rem) 1.75rem 2.5rem;
+	/* 透明度加大：玻璃更透，靠 blur 保可读性 */
+	background: linear-gradient(180deg, rgba(247, 251, 255, .26), rgba(230, 241, 252, .40));
+	-webkit-backdrop-filter: blur(26px) saturate(1.08);
+	backdrop-filter: blur(26px) saturate(1.08);
 	border-radius: 0 32px 32px 0;
 	box-shadow: 34px 0 80px -46px rgba(28, 58, 92, .8), inset -1px 0 0 rgba(255, 255, 255, .6);
 	box-sizing: border-box;
