@@ -4,8 +4,14 @@
 >
 > **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
 > 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
+>
+> 当前版本 **1.2.5**。
 
 ![preview](docs/preview.png)
+
+登录页（Bing 每日壁纸 + 左侧满高磨砂竖栏，与 argon 主题同位置）：
+
+![login](docs/login.png)
 
 OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只有一个纯前端皮肤：
 不需要编译 C 代码、`Architecture: all`、安装包约 23 KB，x86 / ARM / MIPS 全都通用。
@@ -39,7 +45,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.2.3-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.2.5-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -47,7 +53,7 @@ apk add --allow-untrusted /tmp/theme.apk
 `--allow-untrusted` 是必须的：这个包没拿 OpenWrt 官方密钥签名，apk 默认拒绝
 未签名包。忽略那行 `UNTRUSTED signature` 警告即可，它只是提示来源未验证。
 
-### OpenWrt 24.10 及更早：装 .ipk
+### OpenWrt 23.05 ~ 24.10：装 .ipk
 
 从 [Releases](../../releases) 下载 `luci-theme-cream_*_all.ipk`。
 
@@ -60,7 +66,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.2.3-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.2.5-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +77,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.2.3）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.2.5）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -121,12 +127,30 @@ make package/luci-theme-cream/compile V=s
 
 ## 兼容性
 
+主题用的是 LuCI 的 **ucode 模板**（`.ut`），模板引擎是 LuCI 自 23.05 起才有的；更老的
+分支只有 Lua 模板（`.htm`，`<% %>` 语法），本包在那些版本上装了也不会生效。
+
+| 固件版本 | 包格式 | 状态 |
+| --- | --- | --- |
+| OpenWrt / ImmortalWrt **25.x** 及以后 | `.apk` | ✅ 实测可用（ImmortalWrt 25.x） |
+| **24.10.x** | `.ipk` | ✅ 实测可用（ImmortalWrt 24.10.6） |
+| **23.05.x** | `.ipk` | ✅ 实测可用（OpenWrt 23.05.5，真实 LuCI 运行时验证） |
+| 22.03 / 21.02 / 19.07 及更早 | — | ❌ 不支持，这些分支没有 ucode 模板引擎 |
+
+怎么自行判断一台机器行不行：看这个目录存不存在。
+
+```sh
+ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 ucode 引擎
+```
+
+不存在就说明是老的 Lua 模板体系，装了会显示 `THEME FALLBACK` 或干脆没反应。
+注册脚本会先探测该目录，探测不到就不切换主题，不会把现有界面弄坏。
+
 | 项目 | 说明 |
 | --- | --- |
-| 模板体系 | ucode 模板，需要 **OpenWrt / ImmortalWrt 23.05+**（24.10 已验证结构兼容） |
-| 22.03 及更早 | 老版本是 Lua 模板，本包不适用；安装脚本会检测 `/usr/share/ucode/luci/template`，不存在就不激活，不会弄坏现有界面 |
-| 架构 | `Architecture: all` |
+| 架构 | `Architecture: all`，x86 / ARM / MIPS 通用 |
 | 依赖 | `luci-base`、`luci-theme-bootstrap`（后者作兜底主题，系统默认自带） |
+| 外部请求 | 仅登录页拉一次 Bing 壁纸，挂了自动退回淡蓝渐变 |
 
 ## 目录结构
 
@@ -180,6 +204,22 @@ make package/luci-theme-cream/compile V=s
 
 改完 `python3 tools/build.py` 重新打包即可。调图标映射改 `menu-cream.js` 里的
 `GROUP_ICONS` / `ITEM_ICONS`（键是路由名，不是显示标题，所以换语言也不影响）。
+
+## 版本记录
+
+| 版本 | 变更 |
+| --- | --- |
+| 1.2.5 | 全局字号再放大一档；登录框字号单独再放大一档（输入框 / 按钮 16px）；修复侧栏一级分组图标与文字上下错位（基础层 `.nav a { display:block }` 权重压掉了主题的 flex） |
+| 1.2.4 | 全站字号 +1px（43 处），保持半像素档位 |
+| 1.2.3 | 登录框底部 `LUCI · CREAM THEME` 改为指向本仓库的外链，hover 才高亮 |
+| 1.2.2 | 竖栏再透一档（alpha .14/.26、blur 30px）；图标右侧显示系统名（读 `/proc/sys/kernel/hostname`）与其下方的 `theme-cream` 小字，整组居中 |
+| 1.2.1 | 竖栏透明度下调、登录卡片整体上移，卡片与顶部距离改为 `clamp(2.25rem, 13vh, 7rem)` |
+| 1.2.0 | 登录页改用 Bing 每日壁纸，左侧满高磨砂竖栏（26rem、距左 5%，对齐 argon 经典登录页），卡片保持本主题风格 |
+| 1.1.0 | 侧栏图标改为「完整路径 → 节点名 → 标题关键字」三级匹配，不再出现空白项 |
+| 1.0.9 | apk 升级路径补挂 `post-upgrade`，修升级后主题不注册 |
+| 1.0.7 | 支持 OpenWrt 25.x 的 `.apk` 包 |
+| 1.0.6 | 配色由「暖奶油 + 粉紫」改为「淡蓝冰感」 |
+| 1.0.3 | ipk 改为官方 gzip+tar 三层结构，修模板路径少一层 `luci` |
 
 ## 排错
 
