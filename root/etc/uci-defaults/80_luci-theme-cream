@@ -1,5 +1,5 @@
 #!/bin/sh
-# 首次启动 / 安装时注册并启用 cream 主题
+# 首次启动 / 安装时注册主题；cream（淡蓝）与 cream-rose（粉紫）同时注册，默认启用 cream
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
 # 本主题只提供 ucode 模板，需要 LuCI >= 23.05
@@ -9,9 +9,18 @@
 
 uci -q batch <<-EOF >/dev/null 2>&1
 	set luci.themes.Cream='/luci-static/cream'
-	set luci.main.mediaurlbase='/luci-static/cream'
+	set luci.themes.Rose='/luci-static/cream-rose'
 	commit luci
 EOF
+
+# 只在当前还没启用本主题时切过去，避免覆盖用户已经选好的主题
+case "$(uci -q get luci.main.mediaurlbase)" in
+	/luci-static/cream|/luci-static/cream-rose) ;;
+	*)
+		uci -q set luci.main.mediaurlbase='/luci-static/cream'
+		uci -q commit luci
+		;;
+esac
 
 rm -f /tmp/luci-indexcache* 2>/dev/null
 

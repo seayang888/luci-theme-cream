@@ -5,13 +5,27 @@
 > **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
 > 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
 >
-> 当前版本 **1.2.5**。
+> 当前版本 **1.3.2**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
+>
+> | 主题名 | 配色 | 说明 |
+> | --- | --- | --- |
+> | `Cream` | 淡蓝冰感 | 默认 |
+> | `Rose` | 暖奶油 + 粉紫 | 1.0.5 的配色，版式与 Cream 完全一致 |
+>
+> 两套共用同一份 bootstrap 底座和同一套模板，只有 `src/*.css` 皮肤层不同；
+> `src/cream-rose.css` 由 `tools/retint.py` 从 `src/cream.css` 按色相自动重映射生成。
 
 ![preview](docs/preview.png)
 
 登录页（Bing 每日壁纸 + 左侧满高磨砂竖栏，与 argon 主题同位置）：
 
 ![login](docs/login.png)
+
+`Rose` 配色（暖奶油底 + 玫粉渐变，版式与 Cream 完全一致）：
+
+| 桌面 | 登录页 |
+| --- | --- |
+| ![rose](docs/rose.png) | ![login-rose](docs/login-rose.png) |
 
 OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只有一个纯前端皮肤：
 不需要编译 C 代码、`Architecture: all`、安装包约 23 KB，x86 / ARM / MIPS 全都通用。
@@ -122,7 +136,9 @@ make package/luci-theme-cream/compile V=s
 
 ## 切换与卸载
 
-- 切换：**系统 → 系统 → 语言和界面 → 设计**，选 `Cream`（回退选 `Bootstrap`）
+- 切换：**系统 → 系统 → 语言和界面 → 设计**，选 `Cream`（淡蓝）或 `Rose`（粉紫），
+  回退选 `Bootstrap`；切换后 `Ctrl + F5` 强刷
+- 改配色：淡蓝改 `src/cream.css`，粉紫改 `tools/retint.py` 的映射规则后重新生成
 - 卸载：`opkg remove luci-theme-cream`，会自动把界面切回 bootstrap 并注销主题项，不会白屏
 
 ## 兼容性
@@ -209,6 +225,9 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 
 | 版本 | 变更 |
 | --- | --- |
+| 1.3.2 | 两套配色统一提饱和：`Cream` 蓝青系饱和度 ×1.34（激活胶囊 `#3b86e2 → #2fa2c2`），`Rose` 饱和度系数提到 1.16、明度映射改为 `0.62l+0.32`（激活胶囊 `#f36185 → #e256a8`）；`retint.py` 增加深色文字保护（l ≤ 42% 转暖灰墨，标题不再发粉）与色值 clamp（修 7 位非法 hex 导致 logo 徽章透明） |
+| 1.3.1 | `Rose` 粉色加重：色相偏移 +110°→+132°，饱和度系数 0.88→1.02 |
+| 1.3.0 | 一个包内置两套主题：`Cream`（淡蓝）与 `Rose`（暖奶油 + 粉紫，复刻 1.0.5 配色）；两套共用模板与底座，`Rose` 由 `tools/retint.py` 自动从淡蓝皮肤重映射色相生成 |
 | 1.2.5 | 全局字号再放大一档；登录框字号单独再放大一档（输入框 / 按钮 16px）；修复侧栏一级分组图标与文字上下错位（基础层 `.nav a { display:block }` 权重压掉了主题的 flex） |
 | 1.2.4 | 全站字号 +1px（43 处），保持半像素档位 |
 | 1.2.3 | 登录框底部 `LUCI · CREAM THEME` 改为指向本仓库的外链，hover 才高亮 |

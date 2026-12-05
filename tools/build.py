@@ -37,13 +37,20 @@ def meta():
     return get("PKG_NAME"), get("PKG_VERSION"), get("PKG_RELEASE")
 
 
+SKINS = [("cream", "cream.css"), ("cream-rose", "cream-rose.css")]
+
+
 def build_css():
+    """两套皮肤：cream（淡蓝）与 cream-rose（粉紫），共用同一份 bootstrap 底座。"""
     base = open(os.path.join(REPO, "src", "cascade-base.css"), "rb").read()
-    skin = open(os.path.join(REPO, "src", "cream.css"), "rb").read()
-    dst = os.path.join(REPO, "htdocs", "luci-static", "cream", "cascade.css")
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    open(dst, "wb").write(base + b"\n\n" + skin)
-    return dst
+    out = []
+    for theme, skin in SKINS:
+        skincss = open(os.path.join(REPO, "src", skin), "rb").read()
+        dst = os.path.join(REPO, "htdocs", "luci-static", theme, "cascade.css")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        open(dst, "wb").write(base + b"\n\n" + skincss)
+        out.append(dst)
+    return out[0]
 
 
 def stage():
