@@ -1005,6 +1005,22 @@ input[type="submit"]:hover {
 	text-transform: uppercase;
 }
 
+/* 底部主题名做成外链：默认跟正文一样淡，hover 才亮起来 */
+.cream-login-foot a,
+.cream-login-foot a:visited {
+	color: inherit;
+	text-decoration: none;
+	border-bottom: 1px solid transparent;
+	transition: color .18s ease, border-color .18s ease;
+}
+
+.cream-login-foot a:hover,
+.cream-login-foot a:focus-visible {
+	color: var(--cr-lilac-d);
+	border-bottom-color: currentColor;
+	outline: none;
+}
+
 /* 右下角标注壁纸来源，压得很淡，不抢视线 */
 #cream-login::after {
 	content: "Bing 每日壁纸";

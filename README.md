@@ -39,7 +39,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.2.2-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.2.3-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.2.2-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.2.3-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +71,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.2.2）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.2.3）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 

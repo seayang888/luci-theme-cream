@@ -79,7 +79,7 @@
 
 			<button type="submit" class="btn cbi-button cbi-button-positive important cream-login-btn">{{ _('Log in') }}</button>
 
-			<div class="cream-login-foot">LuCI &middot; cream theme</div>
+			<div class="cream-login-foot"><a href="https://github.com/seayang888/luci-theme-cream" target="_blank" rel="noopener noreferrer">LuCI &middot; cream theme</a></div>
 		</div>
 	</form>
 </div>
