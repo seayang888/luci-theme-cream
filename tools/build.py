@@ -39,6 +39,30 @@ def meta():
 
 SKINS = [("cream", "cream.css"), ("cream-rose", "cream-rose.css")]
 
+# 每套皮肤的 favicon/logo 配色（渐变起止 + 中心圆点）：蓝 / 粉，跟主题同色系
+LOGO_COLORS = {
+    "cream": ("#bfdcf5", "#8fb8e8", "#8ec4ee"),
+    "cream-rose": ("#fbc9de", "#ef93b6", "#f2a1c0"),
+}
+
+LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+	<defs>
+		<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" stop-color="{c0}"/>
+			<stop offset="1" stop-color="{c1}"/>
+		</linearGradient>
+	</defs>
+	<rect x="0" y="0" width="64" height="64" rx="18" fill="url(#bg)"/>
+	<g fill="#ffffff">
+		<ellipse cx="32" cy="21" rx="6.4" ry="10"/>
+		<ellipse cx="32" cy="43" rx="6.4" ry="10"/>
+		<ellipse cx="21" cy="32" rx="10" ry="6.4"/>
+		<ellipse cx="43" cy="32" rx="10" ry="6.4"/>
+	</g>
+	<circle cx="32" cy="32" r="5.4" fill="{c2}"/>
+</svg>
+"""
+
 
 def build_css():
     """两套皮肤：cream（淡蓝）与 cream-rose（粉紫），共用同一份 bootstrap 底座。"""
@@ -49,6 +73,10 @@ def build_css():
         dst = os.path.join(REPO, "htdocs", "luci-static", theme, "cascade.css")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         open(dst, "wb").write(base + b"\n\n" + skincss)
+        # favicon 也按皮肤换色，否则切到 Rose 标签页图标还是蓝的
+        c0, c1, c2 = LOGO_COLORS[theme]
+        logo = os.path.join(os.path.dirname(dst), "logo.svg")
+        open(logo, "w", encoding="utf-8").write(LOGO_SVG.format(c0=c0, c1=c1, c2=c2))
         out.append(dst)
     return out[0]
 
