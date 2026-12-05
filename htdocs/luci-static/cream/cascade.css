@@ -3563,9 +3563,9 @@ input[type="submit"]:hover {
 	/* 卡片整体上移：顶部留 13vh，底部留 2.5rem */
 	padding: clamp(2.25rem, 13vh, 7rem) 1.75rem 2.5rem;
 	/* 透明度加大：玻璃更透，靠 blur 保可读性 */
-	background: linear-gradient(180deg, rgba(247, 251, 255, .26), rgba(230, 241, 252, .40));
-	-webkit-backdrop-filter: blur(26px) saturate(1.08);
-	backdrop-filter: blur(26px) saturate(1.08);
+	background: linear-gradient(180deg, rgba(247, 251, 255, .14), rgba(230, 241, 252, .26));
+	-webkit-backdrop-filter: blur(30px) saturate(1.1);
+	backdrop-filter: blur(30px) saturate(1.1);
 	border-radius: 0 32px 32px 0;
 	box-shadow: 34px 0 80px -46px rgba(28, 58, 92, .8), inset -1px 0 0 rgba(255, 255, 255, .6);
 	box-sizing: border-box;
@@ -3582,15 +3582,48 @@ input[type="submit"]:hover {
 	box-sizing: border-box;
 }
 
+.cream-login-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 11px;
+	margin: 0 0 14px;
+}
+
 .cream-login-badge {
-	width: 54px;
-	height: 54px;
-	margin: 0 auto 12px;
+	flex: 0 0 auto;
+	width: 46px;
+	height: 46px;
 	display: grid;
 	place-items: center;
-	border-radius: 18px;
+	border-radius: 16px;
 	background: linear-gradient(140deg, #a8d2f0, #8fb8e8);
 	box-shadow: 0 12px 22px -16px rgba(138, 160, 186, 1);
+}
+
+/* 图标右边：系统名 + 主题名，作为一个整体跟图标一起居中 */
+.cream-login-id {
+	text-align: left;
+	line-height: 1.25;
+	min-width: 0;
+}
+
+.cream-login-host {
+	font-size: 15px;
+	font-weight: 700;
+	color: #3f5b74;
+	letter-spacing: .01em;
+	max-width: 180px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cream-login-theme {
+	font-size: 10.5px;
+	letter-spacing: .13em;
+	text-transform: uppercase;
+	color: var(--cr-ink-3);
 }
 
 .cream-login-title {
