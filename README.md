@@ -18,8 +18,8 @@ OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只�
   窄屏自动单列，≤854px 手机端侧栏变成抽屉
 - **不破坏功能**：皮肤是叠在官方 bootstrap 样式表之上的一层，
   CBI 表单、表格、状态页、第三方 app 的自定义页面都照常工作
-- **登录页**单独重绘
-- **无外部依赖**：图标用系统 emoji，不加载任何字体/图标 CDN，离线路由器也能正常显示
+- **登录页**单独重绘：整屏 Bing 每日壁纸打底，左侧一条满高磨砂竖栏（宽 26rem、距左 5%，与 argon 经典登录页同位置）放登录卡片，卡片仍是本主题的淡蓝圆角虚线风格；壁纸接口挂了两层兜底，断网时退回淡蓝渐变
+- **无外部依赖**：图标用系统 emoji，不加载任何字体/图标 CDN，离线路由器也能正常显示（唯一的外部请求是登录页的 Bing 壁纸，可有可无）
 
 ## 安装
 
@@ -39,7 +39,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.1.0-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.2.0-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.1.0-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.2.0-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -71,7 +71,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.1.0）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.2.0）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 

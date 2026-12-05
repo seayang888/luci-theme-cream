@@ -858,24 +858,59 @@ input[type="submit"]:hover {
 
 /* ---------- login page ---------- */
 
+/*
+ * 登录页：整屏 Bing 每日壁纸打底，左边一条满高的磨砂竖栏放登录卡片。
+ * 竖栏位置对齐 argon 经典登录页（宽 26rem、距左边 5%、通顶），
+ * 但卡片、配色、虚线圆角仍是本主题自己的语言。
+ */
 #cream-login {
-	min-height: 100vh;
-	display: grid;
-	place-items: center;
-	padding: 24px 16px;
+	position: fixed;
+	inset: 0;
+	overflow: auto;
+	display: flex;
+	align-items: stretch;
+	justify-content: flex-start;
+	background-color: #dbe9f7;
+	/*
+	 * 两层图源依次兜底（前面的挂着就自动露出后面的），最底下是淡蓝渐变，
+	 * 断网时也不会出现白屏。Bing 接口返回的都是当天的每日一图。
+	 */
+	background-image:
+		url("https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=zh-CN"),
+		url("https://api.dujin.org/bing/1920.php"),
+		linear-gradient(125deg, #d5e6f6 0%, #eef5fc 56%, #dbe9f7 100%);
+	background-position: center center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+}
+
+/* 竖栏：满高、左侧 5%，磨砂玻璃 */
+#cream-login .cbi-map {
+	position: relative;
+	display: flex;
+	align-items: center;
+	width: 26rem;
+	max-width: 100%;
+	margin-inline-start: 5%;
+	padding: 2.5rem 1.75rem;
+	background: linear-gradient(180deg, rgba(247, 251, 255, .60), rgba(232, 242, 252, .70));
+	-webkit-backdrop-filter: blur(22px) saturate(1.06);
+	backdrop-filter: blur(22px) saturate(1.06);
+	border-radius: 0 32px 32px 0;
+	box-shadow: 34px 0 80px -46px rgba(28, 58, 92, .8), inset -1px 0 0 rgba(255, 255, 255, .6);
 	box-sizing: border-box;
 }
 
-#cream-login .cbi-map { width: 100%; max-width: 348px; }
-
 .cream-login-card {
+	width: 100%;
 	padding: 26px 24px 20px;
-	background: rgba(250, 253, 255, .94);
+	background: rgba(252, 254, 255, .96);
 	border: 1px dashed var(--cr-line-2);
 	border-radius: 26px;
-	box-shadow: 0 30px 60px -34px rgba(96, 122, 150, .95), inset 0 0 0 6px rgba(255, 255, 255, .6);
+	box-shadow: 0 30px 60px -34px rgba(60, 92, 128, .85), inset 0 0 0 6px rgba(255, 255, 255, .6);
 	text-align: center;
-	backdrop-filter: blur(8px);
+	box-sizing: border-box;
 }
 
 .cream-login-badge {
@@ -933,6 +968,29 @@ input[type="submit"]:hover {
 	letter-spacing: .12em;
 	color: var(--cr-ink-3);
 	text-transform: uppercase;
+}
+
+/* 右下角标注壁纸来源，压得很淡，不抢视线 */
+#cream-login::after {
+	content: "Bing 每日壁纸";
+	position: fixed;
+	right: 14px;
+	bottom: 10px;
+	font-size: 11px;
+	letter-spacing: .08em;
+	color: rgba(255, 255, 255, .78);
+	text-shadow: 0 1px 3px rgba(30, 50, 70, .45);
+	pointer-events: none;
+}
+
+/* 窄屏：竖栏占满整屏，圆角收掉，避免卡片贴边 */
+@media (max-width: 600px) {
+	#cream-login .cbi-map {
+		width: 100%;
+		margin-inline-start: 0;
+		padding: 1.75rem 1.1rem;
+		border-radius: 0;
+	}
 }
 
 /* ---------- responsive ---------- */
