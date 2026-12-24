@@ -1,0 +1,20 @@
+{
+	"luci-theme-cream": {
+		"description": "Grant access to the Cream theme background manager",
+		"read": {
+			"ubus": {
+				"luci.cream_bg": [ "files", "avail" ]
+			},
+			"uci": [ "cream" ]
+		},
+		"write": {
+			"file": {
+				"/tmp/cream_bg.tmp": [ "write" ]
+			},
+			"ubus": {
+				"luci.cream_bg": [ "rename", "remove" ]
+			},
+			"uci": [ "cream" ]
+		}
+	}
+}

@@ -24,4 +24,16 @@ esac
 
 rm -f /tmp/luci-indexcache* 2>/dev/null
 
+# 壁纸图库：设置页上传到这里，模板每次渲染随机挑一张（两套皮肤共用）
+mkdir -p /www/luci-static/cream/bg 2>/dev/null
+chmod 0755 /www/luci-static/cream/bg 2>/dev/null
+
+if [ ! -e /etc/config/cream ]; then
+	cat > /etc/config/cream <<-EOF
+		config main 'main'
+			option random '1'
+			option fixed ''
+	EOF
+fi
+
 exit 0

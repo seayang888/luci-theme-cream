@@ -8,6 +8,10 @@ if [ -f /etc/uci-defaults/80_luci-theme-cream ]; then
 	sh /etc/uci-defaults/80_luci-theme-cream
 fi
 
+# 图库目录每次安装都兜一次（用户可能在升级前删过）
+mkdir -p /www/luci-static/cream/bg 2>/dev/null
+chmod 0755 /www/luci-static/cream/bg 2>/dev/null
+
 # 打一行状态，装完在 apk 输出里就能看到到底注册上没有
 echo "  luci-theme-cream: luci.themes.Cream=$(uci -q get luci.themes.Cream || echo 未注册)"
 

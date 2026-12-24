@@ -104,7 +104,6 @@ def stage():
         "Package: %s\n"
         "Version: %s-r%s\n"
         "Depends: luci-base, luci-theme-bootstrap\n"
-        "Provides: luci-theme\n"
         "Source: %s\n"
         "SourceName: %s\n"
         "License: Apache-2.0\n"
@@ -167,6 +166,7 @@ def tree_tar_gz(base):
                 rel = "./" + os.path.relpath(full, base).replace("\\", "/")
                 mode = 0o755 if (os.path.basename(rel) in EXEC
                                  or rel.startswith("./etc/uci-defaults/")
+                                 or rel.startswith("./usr/libexec/rpcd/")
                                  or rel.endswith(".sh")) else 0o644
                 _file_entry(tar, rel, open(full, "rb").read(), mode)
     return _gz_tar(build)

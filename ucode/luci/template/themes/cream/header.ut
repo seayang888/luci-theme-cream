@@ -5,13 +5,102 @@
 -#}
 {%
 	import { getuid, getspnam } from 'luci.core';
+	import { cursor } from 'uci';
+	import * as fs from 'fs';
+
 	const boardinfo = ubus.call('system', 'board') ?? {};
 	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
 	const pagetitle = (dispatched?.title ? _(dispatched.title) : hostname);
+
+	/*
+	 * 壁纸在服务端定：图库 /www/luci-static/cream/bg/ 里随机挑一张，输出成
+	 * --cream-bg 变量，登录页和后台共用同一套逻辑，首屏不会闪白。cream 与
+	 * cream-rose 共用这一个图库，换皮肤不用重新传图。
+	 * 图库为空就不输出变量，由 CSS 的 var() 回落到各自的渐变；只有真有图时才
+	 * 给 <html> 加 data-cream-bg，让主界面也铺满。
+	 */
+	const BG_DIR = '/www/luci-static/cream/bg';
+	const BG_URLBASE = '/luci-static/cream/bg';
+	const BG_EXTS = ' jpg jpeg png gif webp ';
+
+	function bgSuffix(name) {
+		let parts = split(name, '.');
+
+		return (length(parts) < 2) ? null : lc(parts[length(parts) - 1]);
+	}
+
+	function bgPick(list) {
+		/*
+		 * 种子 = 秒级时间 + /proc/uptime 的 10ms 小数位，
+		 * 只靠 time() 的话同一秒内连刷会一直是同一张。
+		 */
+		let tick = 0;
+
+		try {
+			let up = fs.readfile('/proc/uptime');
+
+			if (up)
+				tick = int(+split(trim(up), ' ')[0] * 100);
+		} catch (e) {
+			tick = 0;
+		}
+
+		let state = ((time() * 1000 + tick) * 1103515245 + 12345) % 2147483648;
+
+		state = (state * 1103515245 + 12345) % 2147483648;
+
+		return list[state % length(list)];
+	}
+
+	function bgSelect(fixed) {
+		let files = [];
+
+		try {
+			if (fs.access(BG_DIR)) {
+				for (let name in (fs.lsdir(BG_DIR) ?? [])) {
+					if (type(name) != 'string' || substr(name, 0, 1) == '.')
+						continue;
+
+					let ext = bgSuffix(name);
+
+					if (ext != null && index(BG_EXTS, ' ' + ext + ' ') >= 0)
+						push(files, name);
+				}
+			}
+		} catch (e) {
+			files = [];
+		}
+
+		if (length(files)) {
+			let chosen = (fixed != null && length(fixed) && index(files, fixed) >= 0)
+				? fixed : bgPick(files);
+
+			return { name: chosen, url: BG_URLBASE + '/' + http.urlencode(chosen) };
+		}
+
+		/* 兼容单图：直接放在主题根目录的 bg.webp */
+		if (fs.access('/www/luci-static/cream/bg.webp'))
+			return { name: 'bg.webp', url: '/luci-static/cream/bg.webp' };
+
+		return null;
+	}
+
+	let cream_bg = null;
+
+	try {
+		const ccfg = cursor();
+		const cfixed = (ccfg.get('cream', 'main', 'random') == '0')
+			? ccfg.get('cream', 'main', 'fixed') : null;
+
+		cream_bg = bgSelect(cfixed);
+	} catch (e) {
+		cream_bg = null;
+	}
+
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}">
+<html lang="{{ dispatcher.lang }}"{% if (cream_bg): %} style="--cream-bg:url('{{ cream_bg.url }}')" data-cream-bg="1"{% endif %}>
 	<head>
 		<meta charset="utf-8">
 		<title>{{ striptags(`${hostname}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`) }}</title>

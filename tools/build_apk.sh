@@ -25,6 +25,18 @@ NAME=$(sed -n 's/^PKG_NAME:=//p' Makefile | head -1 | tr -d ' \r')
 WORK=${WORK:-$REPO/.build-apk}
 CACHE=${CACHE:-$REPO/.cache}
 
+# WORK 会被 sudo rm -rf，只允许仓库内的默认值或 /tmp 下，防止手滑导错变量删掉别的目录
+case "$WORK" in
+	"$REPO/.build-apk"|/tmp/*|/var/tmp/*) ;;
+	*) echo "WORK=$WORK 不在白名单（仓库内 .build-apk 或 /tmp 下），拒绝删目录" >&2; exit 1 ;;
+esac
+
+# WORK 会被 sudo rm -rf，只允许仓库内的默认值或 /tmp 下，防止手滑导错变量删掉别的目录
+case "$WORK" in
+	"$REPO/.build-apk"|/tmp/*|/var/tmp/*) ;;
+	*) echo "WORK=$WORK 不在白名单（仓库内 .build-apk 或 /tmp 下），拒绝删目录" >&2; exit 1 ;;
+esac
+
 # 包内属主要落成 root:root，后面 rm/chown 都要用它
 SUDO=
 if [ "$(id -u)" != "0" ]; then
@@ -36,14 +48,23 @@ ALPINE_BASE=https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64
 # --- 1. 取一份静态 apk-tools 3（自带 mkpkg） ------------------------------
 if [ ! -x "$APK" ]; then
 	mkdir -p "$CACHE"
-	pkg=$(curl -fsSL "$ALPINE_BASE/" \
-		| grep -o 'apk-tools-static-[0-9][0-9.]*-r[0-9]*\.apk' | sort -uV | tail -1)
-	[ -n "$pkg" ] || { echo "找不到 apk-tools-static 包" >&2; exit 1; }
+	# 固定版本 + sha256 比对：远端下发的二进制必须与这里 pin 的一致才执行。
+	# 说明：Alpine APKINDEX 里的 C: 是控制段/数据段的组合校验，不是整包 sha1，
+	# 没法直接拿来比对外层文件，所以用 pin 的方式锁死；升级 apk-tools 时改这两行
+	# （来源：https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/）。
+	APK_TOOLS_VER=3.0.15-r0
+	APK_TOOLS_SHA256=34b302336296f19b276e576976347048bc05aef032856059ce1f3f087705dc87
+	pkg="apk-tools-static-${APK_TOOLS_VER}.apk"
 	echo ">>> 下载 $pkg"
-	curl -fsSL -o "$CACHE/apk-tools-static.apk" "$ALPINE_BASE/$pkg"
+	curl -fsSL -o "$CACHE/$pkg" "$ALPINE_BASE/$pkg" || { echo "下载 $pkg 失败" >&2; exit 1; }
+	got=$(sha256sum "$CACHE/$pkg" | cut -d' ' -f1 | tr -d '\r')
+	[ "$got" = "$APK_TOOLS_SHA256" ] \
+		|| { echo "apk-tools-static sha256 不符：期望 $APK_TOOLS_SHA256 实际 $got（CDN 内容异常或已发新版本）" >&2; exit 1; }
+	echo ">>> apk-tools-static sha256 校验通过"
+
 	rm -rf "$CACHE/apk-tools-static" && mkdir -p "$CACHE/apk-tools-static"
-	tar -xzf "$CACHE/apk-tools-static.apk" -C "$CACHE/apk-tools-static" 2>/dev/null || \
-		tar -xf "$CACHE/apk-tools-static.apk" -C "$CACHE/apk-tools-static"
+	tar -xzf "$CACHE/$pkg" -C "$CACHE/apk-tools-static" 2>/dev/null || \
+		tar -xf "$CACHE/$pkg" -C "$CACHE/apk-tools-static"
 	cp "$CACHE/apk-tools-static/sbin/apk.static" "$APK"
 	chmod +x "$APK"
 fi
@@ -58,12 +79,15 @@ cp -a htdocs/.                     "$ROOT/www/"
 mkdir -p "$ROOT/usr/share/ucode"
 cp -a ucode/.                      "$ROOT/usr/share/ucode/"
 cp -a root/etc                     "$ROOT/"
+cp -a root/usr                     "$ROOT/"
 
 # 权限兜底：Windows / 某些检出方式会丢 exec 位，apk 按文件系统权限入包，
 # 丢了就会打成 0644，装完 uci-defaults 不执行、主题不注册。
 find "$ROOT" -type d -exec chmod 755 {} +
 find "$ROOT" -type f -exec chmod 644 {} +
 chmod 755 "$ROOT/etc/uci-defaults/80_luci-theme-cream"
+# rpcd 脚本必须可执行，否则壁纸设置页的 ubus 对象根本不会注册
+[ -d "$ROOT/usr/libexec/rpcd" ] && chmod 755 "$ROOT"/usr/libexec/rpcd/*
 
 # --- 3. 安装脚本：apk 的执行时机和参数与 ipk 不同 -------------------------
 # apk 的 pre-deinstall 不带 opkg 的 "remove" 参数，去掉那行判断
@@ -99,7 +123,6 @@ $SUDO "$APK" mkpkg -F "$ROOT" -o "$OUT" \
 	--info "maintainer:seayang888 <sniumail@gmail.com>" \
 	--info "url:https://github.com/seayang888/$NAME" \
 	--info "depends:luci-base libc" \
-	--info "provides:luci-theme=${VER}-r${REL}" \
 	--script "post-install:$WORK/scripts/post-install" \
 	--script "post-upgrade:$WORK/scripts/post-upgrade" \
 	--script "pre-deinstall:$WORK/scripts/pre-deinstall"
@@ -112,6 +135,11 @@ head -c3 "$OUT" | grep -q ADB || { echo "包不是 ADB 格式" >&2; exit 1; }
 # uci-defaults 必须是 0755，否则 post-install 里跑不起来
 "$APK" adbdump "$OUT" | grep -A3 "name: 80_luci-theme-cream" | grep -q "mode: 0755" \
 	|| { echo "80_luci-theme-cream 权限不是 0755，装完主题不会注册" >&2; exit 1; }
+# 壁纸设置页依赖 rpcd 脚本，缺了或不可执行都会让「主题壁纸」页报错
+"$APK" adbdump "$OUT" | grep -A3 "name: luci.cream_bg" | grep -q "mode: 0755" \
+	|| { echo "包内 luci.cream_bg 缺失或不是 0755，主题壁纸页不可用" >&2; exit 1; }
+"$APK" adbdump "$OUT" | grep -q "cream-bg.js" \
+	|| { echo "包内缺少壁纸设置页 cream-bg.js" >&2; exit 1; }
 
 $SUDO rm -rf "$WORK"
 echo ">>> $OUT ($(wc -c < "$OUT") bytes)"

@@ -2710,6 +2710,18 @@ body {
 	min-height: 100vh;
 }
 
+/*
+ * 有壁纸时（模板给 <html> 加了 data-cream-bg）整页铺图。卡片本身是不透明
+ * 白面，可读性不受影响；没有图就保持上面那层粉紫光斑渐变。
+ */
+html[data-cream-bg] body {
+	background-image: var(--cream-bg) !important;
+	background-size: cover !important;
+	background-position: center center;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+}
+
 a { color: #e8597c; text-decoration: none; }
 a:hover { color: var(--cr-pink-d); }
 
@@ -3537,13 +3549,10 @@ input[type="submit"]:hover {
 	justify-content: flex-start;
 	background-color: #f1e6e1;
 	/*
-	 * 两层图源依次兜底（前面的挂着就自动露出后面的），最底下是淡蓝渐变，
-	 * 断网时也不会出现白屏。Bing 接口返回的都是当天的每日一图。
+	 * 壁纸由模板在服务端选好（--cream-bg 指向 /luci-static/cream/bg/ 里的图），
+	 * 没有任何图时退回暖奶油渐变。不再请求任何第三方图源。
 	 */
-	background-image:
-		url("https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=zh-CN"),
-		url("https://api.dujin.org/bing/1920.php"),
-		linear-gradient(125deg, #efe2dc 0%, #f9f3f1 56%, #f1e6e1 100%);
+	background-image: var(--cream-bg, linear-gradient(125deg, #efe2dc 0%, #f9f3f1 56%, #f1e6e1 100%));
 	background-position: center center;
 	background-size: cover;
 	background-repeat: no-repeat;
@@ -3762,4 +3771,23 @@ input[type="submit"]:hover {
 @media (min-width: 1500px) {
 	#cream-side { flex-basis: 246px; width: 246px; }
 	#cream-body { padding: 20px 28px 26px; }
+}
+
+/* ---------- 主题壁纸设置页 ---------- */
+
+.cream-bg-thumb {
+	width: 132px;
+	height: 74px;
+	border-radius: 12px;
+	background-color: #fdf3f6;
+	background-size: cover;
+	background-position: center center;
+	box-shadow: inset 0 0 0 1px #f3dde4;
+}
+
+/* 当前固定使用的那张：Rose 粉描边 */
+tr.cream-bg-fixed .cream-bg-thumb {
+	box-shadow:
+		inset 0 0 0 2px #ef93b6,
+		0 0 0 3px rgb(239, 147, 182, .20);
 }
