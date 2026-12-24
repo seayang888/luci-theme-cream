@@ -5,7 +5,7 @@
 > **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
 > 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
 >
-> 当前版本 **1.3.5**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
+> 当前版本 **1.3.6**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
 >
 > | 主题名 | 配色 | 说明 |
 > | --- | --- | --- |
@@ -170,23 +170,34 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 
 ## 换壁纸
 
-1.3.4 起壁纸是本机图库，后台「系统 → 主题壁纸」可以直接上传，不再依赖任何外部图源。
+1.3.4 起壁纸是本机图库，后台「系统 → 壁纸（Cream / Rose）」可以直接上传，不再依赖任何外部图源。
 
-- **图库**：`/www/luci-static/cream/bg/`，`Cream` 与 `Rose` 共用同一个图库，换皮肤不用重新传图。
-- **上传**：jpg / jpeg / png / gif / webp，单张 1 KB – 8 MB。文件名、扩展名、大小和文件头都会校验，重名不覆盖。
+- **两套图库**（1.3.6 起）：Cream（淡蓝）与 Rose（暖粉）风格不同，各用一个目录、各有一套「随机 / 固定」设置，互不影响：
+  - Cream → `/www/luci-static/cream/bg/`，配置 `/etc/config/cream` 的 `main` 段
+  - Rose → `/www/luci-static/cream-rose/bg/`，配置 `/etc/config/cream` 的 `rose` 段
+- **上传**：jpg / jpeg / png / gif / webp，单张 1 KB – 8 MB。文件名、扩展名、大小和文件头都会校验，重名不覆盖；设置页里是哪一套就在哪一套的上传按钮传。
 - **随机 / 固定**：默认每次刷新随机挑一张（登录页和后台共用同一套逻辑，图在服务端选好，首屏不闪白）；也可以在列表里把某张「设为固定」。
-- **回退**：图库为空时登录页与后台都退回各自的渐变（Cream 淡蓝 / Rose 暖奶油），不会出现白屏。
+- **回退**：某一套图库为空时，该皮肤登录页与后台退回自己的渐变（Cream 淡蓝 / Rose 暖奶油），不会白屏。
+- **升级注意**：1.3.5 及更早两套皮肤共用一个图库，升级到 1.3.6 后旧图仍归 Cream 使用，Rose 的图库是空的，需要单独上传（不会把蓝色调图自动复制给粉皮肤）。
 
-不想装设置页也行：把图 `scp` 到 `/www/luci-static/cream/bg/` 后 `chmod 644` 即可，效果与上传一致。
-建议 16:9、明亮通透的照片，单张控制在 200~400 KB。
+不想装设置页也行：把图 `scp` 到上面任一目录后 `chmod 644` 即可，效果与上传一致。
+建议 16:9、明亮通透的照片，单张控制在 200~400 KB；Rose 配暖调/粉调，Cream 配蓝调。
 
-后台「系统 → 主题壁纸」：
+后台「系统 → 壁纸（Cream / Rose）」一页两块，标签会标出哪套是当前皮肤：
 
 ![wallpaper](docs/cream-bg-page.jpg)
+
+Rose 皮肤下打开同一页，Rose 那块变成「当前皮肤」：
+
+![wallpaper-rose](docs/cream-bg-page-rose.jpg)
 
 有图时后台整页也会铺图，卡片仍是不透明白面，压在照片上的标题加了白色光晕：
 
 ![overview-bg](docs/cream-bg-overview.jpg)
+
+Rose 皮肤铺自己那张图（暖粉渐变 + 粉调照片）：
+
+![overview-bg-rose](docs/cream-bg-overview-rose.jpg)
 
 ## 目录结构
 
@@ -251,7 +262,9 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 
 | 版本 | 变更 |
 | --- | --- |
-| 1.3.5 | 图库为空时不再画表格（`colspan` 在部分皮肤布局下失效，提示会挤进「预览」列）；缩略图尺寸内联兜底，在 pulse 皮肤里打开本页也正常；菜单项改名「壁纸 · Cream」，与 pulse 的「壁纸 · Pulse」区分 |
+| 1.3.6 | Cream（淡蓝）与 Rose（暖粉）各自一套壁纸图库：「壁纸 · Cream」页分成两块，分别上传 / 删除 / 随机 / 固定，互不影响；Rose 用 `/www/luci-static/cream-rose/bg/` 与 `/etc/config/cream` 的 `rose` 段，rpcd 各方法新增 `skin` 参数（白名单 cream / rose）。升级时只补 `rose` 段、不复制旧图 |
+
+| 1.3.5 | 图库为空时不再画表格（`colspan` 在部分皮肤布局下失效，提示会挤进「预览」列）；缩略图尺寸内联兜底，在 pulse 皮肤里打开本页也正常；菜单项改名为「壁纸（Cream / Rose）」，与 pulse 的「壁纸 · Pulse」区分 |
 | 1.3.4 | 壁纸改成本机图库：登录页不再直连 `bing.biturl.top` / `api.dujin.org`（去掉外部请求），改由 `header.ut` 在服务端从 `/www/luci-static/cream/bg/` 随机选图，两套皮肤共用；新增「系统 → 主题壁纸」上传 / 删除 / 固定（rpcd `luci.cream_bg`，文件名/扩展名/大小/魔数全校验）；有图时后台整页也铺图。打包修正：apk 补 `root/usr`（此前 rpcd/菜单/ACL 没进包）、rpcd 脚本 0755、apk-tools 改固定版本 + sha256 校验、`WORK` 目录白名单、安装后 `rpcd reload`、ipk 去掉 `Provides: luci-theme` |
 | 1.3.3 | favicon 与头像徽章随皮肤换色：`logo.svg` 改由 `tools/build.py` 按 `LOGO_COLORS` 生成（Rose 为 `#fbc9de → #ef93b6`），模板内联 SVG 中心圆点同步换色；之前 Rose 的 tab 图标仍是蓝色 |
 | 1.3.2 | 两套配色统一提饱和：`Cream` 蓝青系饱和度 ×1.34（激活胶囊 `#3b86e2 → #2fa2c2`），`Rose` 饱和度系数提到 1.16、明度映射改为 `0.62l+0.32`（激活胶囊 `#f36185 → #e256a8`）；`retint.py` 增加深色文字保护（l ≤ 42% 转暖灰墨，标题不再发粉）与色值 clamp（修 7 位非法 hex 导致 logo 徽章透明） |

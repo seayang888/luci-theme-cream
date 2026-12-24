@@ -2,22 +2,53 @@
 # ---------------------------------------------------------------------------
 # LuCI Cream theme - 壁纸图库管理
 #
-#   上传：浏览器 ui.uploadFile('/tmp/cream_bg.tmp') 先落到固定临时名，
-#         再由 rename 校验后搬进图库目录。不让浏览器直接写 /www。
-#   删除：只删图库目录里的普通文件，不跟符号链接，不删目录。
+#   两套皮肤各有自己的图库（风格不同：Cream 淡蓝 / Rose 暖粉）：
+#     cream -> /www/luci-static/cream/bg/
+#     rose  -> /www/luci-static/cream-rose/bg/
+#   每个方法都可带参数 skin（cream | rose，缺省 cream），非法值一律按 cream 处理。
 #
-# 图库：/www/luci-static/cream/bg/
-# cream 与 cream-rose 两套皮肤共用这一个目录。
+#   上传：浏览器 ui.uploadFile('/tmp/cream_bg_<skin>.tmp') 先落到固定临时名，
+#         再由 rename 校验后搬进对应图库目录。不让浏览器直接写 /www。
+#   删除：只删图库目录里的普通文件，不跟符号链接，不删目录。
 # ---------------------------------------------------------------------------
 . /usr/share/libubox/jshn.sh
 
-BG_DIR="/www/luci-static/cream/bg"
-TMP="/tmp/cream_bg.tmp"
 MAX_BYTES=8388608
 MIN_BYTES=1024
 EXTS="jpg jpeg png gif webp"
 
+bg_dir() {
+	case "$1" in
+		rose) printf '%s' '/www/luci-static/cream-rose/bg' ;;
+		*) printf '%s' '/www/luci-static/cream/bg' ;;
+	esac
+}
+
+bg_tmp() {
+	case "$1" in
+		rose) printf '%s' '/tmp/cream_bg_rose.tmp' ;;
+		*) printf '%s' '/tmp/cream_bg_cream.tmp' ;;
+	esac
+}
+
 result() { printf '{ "result": %s }\n' "$1"; }
+
+# 读入入参并取出 skin，落进全局 $skin（只接受 cream / rose）
+read_params() {
+	input=""
+	read -r input 2>/dev/null || true
+	if [ -n "$input" ]; then
+		json_load "$input" >/dev/null 2>&1 || json_init
+	else
+		json_init
+	fi
+	skin=""
+	json_get_var skin "skin" 2>/dev/null
+	case "$skin" in
+		rose) skin="rose" ;;
+		*) skin="cream" ;;
+	esac
+}
 
 # 危险文件名返回 0（拒绝）
 bad_name() {
@@ -48,10 +79,13 @@ magic_ok() {
 }
 
 do_list() {
+	read_params
+	dir=$(bg_dir "$skin")
 	json_init
+	json_add_string "skin" "$skin"
 	json_add_array "files"
-	if [ -d "$BG_DIR" ]; then
-		for f in "$BG_DIR"/*; do
+	if [ -d "$dir" ]; then
+		for f in "$dir"/*; do
 			[ -f "$f" ] || continue
 			[ -L "$f" ] && continue
 			n="${f##*/}"
@@ -69,53 +103,58 @@ do_list() {
 }
 
 do_avail() {
+	read_params
 	avail=$(df /www 2>/dev/null | awk 'NR==2 { print $4 }')
 	[ -n "$avail" ] || avail=$(df / 2>/dev/null | awk 'NR==2 { print $4 }')
 	json_init
+	json_add_string "skin" "$skin"
 	json_add_int "avail" "$(( ${avail:-0} * 1024 ))"
 	json_dump
 	json_cleanup
 }
 
 do_rename() {
-	read -r input
-	json_load "$input" || { result 255; exit 0; }
+	read_params
+	dir=$(bg_dir "$skin")
+	tmp=$(bg_tmp "$skin")
+	newname=""
 	json_get_var newname "newname"
 	json_cleanup
 
 	bad_name "$newname" && { result 1; exit 0; }
 	good_ext "$(lower_ext "$newname")" || { result 2; exit 0; }
-	[ -L "$TMP" ] && { result 3; exit 0; }
-	[ -f "$TMP" ] || { result 4; exit 0; }
+	[ -L "$tmp" ] && { result 3; exit 0; }
+	[ -f "$tmp" ] || { result 4; exit 0; }
 
-	sz=$(wc -c < "$TMP" 2>/dev/null || echo 0)
+	sz=$(wc -c < "$tmp" 2>/dev/null || echo 0)
 	if [ "$sz" -lt "$MIN_BYTES" ] || [ "$sz" -gt "$MAX_BYTES" ]; then
-		rm -f "$TMP"
+		rm -f "$tmp"
 		result 5
 		exit 0
 	fi
-	magic_ok "$TMP" || { rm -f "$TMP"; result 6; exit 0; }
+	magic_ok "$tmp" || { rm -f "$tmp"; result 6; exit 0; }
 
 	# 不覆盖已有文件：改名重传应先删，避免误伤在用壁纸
-	[ -e "$BG_DIR/$newname" ] && { rm -f "$TMP"; result 7; exit 0; }
+	[ -e "$dir/$newname" ] && { rm -f "$tmp"; result 7; exit 0; }
 
-	mkdir -p "$BG_DIR" || { result 8; exit 0; }
-	chmod 0755 "$BG_DIR"
-	chmod 0644 "$TMP"
-	mv -f "$TMP" "$BG_DIR/$newname" || { result 9; exit 0; }
+	mkdir -p "$dir" || { result 8; exit 0; }
+	chmod 0755 "$dir"
+	chmod 0644 "$tmp"
+	mv -f "$tmp" "$dir/$newname" || { result 9; exit 0; }
 	sync
 	result 0
 }
 
 do_remove() {
-	read -r input
-	json_load "$input" || { result 255; exit 0; }
+	read_params
+	dir=$(bg_dir "$skin")
+	filename=""
 	json_get_var filename "filename"
 	json_cleanup
 
 	bad_name "$filename" && { result 1; exit 0; }
 
-	target="$BG_DIR/$filename"
+	target="$dir/$filename"
 	[ -L "$target" ] && { result 2; exit 0; }
 	[ -d "$target" ] && { result 3; exit 0; }
 	[ -f "$target" ] || { result 4; exit 0; }
@@ -132,14 +171,18 @@ case "$1" in
 "list")
 	json_init
 	json_add_object "files"
+		json_add_string "skin" "skin"
 	json_close_object
 	json_add_object "avail"
+		json_add_string "skin" "skin"
 	json_close_object
 	json_add_object "rename"
 		json_add_string "newname" "filename"
+		json_add_string "skin" "skin"
 	json_close_object
 	json_add_object "remove"
 		json_add_string "filename" "filename"
+		json_add_string "skin" "skin"
 	json_close_object
 	json_dump
 	json_cleanup

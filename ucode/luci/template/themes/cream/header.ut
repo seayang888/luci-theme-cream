@@ -13,9 +13,9 @@
 	const pagetitle = (dispatched?.title ? _(dispatched.title) : hostname);
 
 	/*
-	 * 壁纸在服务端定：图库 /www/luci-static/cream/bg/ 里随机挑一张，输出成
-	 * --cream-bg 变量，登录页和后台共用同一套逻辑，首屏不会闪白。cream 与
-	 * cream-rose 共用这一个图库，换皮肤不用重新传图。
+	 * 壁纸在服务端定：Cream（淡蓝）皮肤用自己的图库 /www/luci-static/cream/bg/
+	 * 里随机挑一张，输出成 --cream-bg 变量，登录页和后台共用同一套逻辑，
+	 * 首屏不会闪白。Cream 与 Rose（暖粉）风格不同，两个图库互相独立。
 	 * 图库为空就不输出变量，由 CSS 的 var() 回落到各自的渐变；只有真有图时才
 	 * 给 <html> 加 data-cream-bg，让主界面也铺满。
 	 */

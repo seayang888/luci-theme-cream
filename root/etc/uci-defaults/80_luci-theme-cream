@@ -24,15 +24,32 @@ esac
 
 rm -f /tmp/luci-indexcache* 2>/dev/null
 
-# 壁纸图库：设置页上传到这里，模板每次渲染随机挑一张（两套皮肤共用）
+# 壁纸图库：两套皮肤各一个目录，设置页按皮肤上传，互不影响
 mkdir -p /www/luci-static/cream/bg 2>/dev/null
+mkdir -p /www/luci-static/cream-rose/bg 2>/dev/null
 chmod 0755 /www/luci-static/cream/bg 2>/dev/null
+chmod 0755 /www/luci-static/cream-rose/bg 2>/dev/null
 
 if [ ! -e /etc/config/cream ]; then
 	cat > /etc/config/cream <<-EOF
 		config main 'main'
 			option random '1'
 			option fixed ''
+
+		config rose 'rose'
+			option random '1'
+			option fixed ''
+	EOF
+fi
+
+# 1.3.5 及更早两套皮肤共用一个图库；升级后补上 rose 段。
+# Rose 的图库另起一个目录，不自动复制旧图（粉皮肤配蓝调图不合适）。
+if ! uci -q get cream.rose >/dev/null 2>&1; then
+	uci -q batch <<-EOF >/dev/null 2>&1
+		set cream.rose='rose'
+		set cream.rose.random='1'
+		set cream.rose.fixed=''
+		commit cream
 	EOF
 fi
 

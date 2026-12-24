@@ -13,14 +13,14 @@
 	const pagetitle = (dispatched?.title ? _(dispatched.title) : hostname);
 
 	/*
-	 * 壁纸在服务端定：图库 /www/luci-static/cream/bg/ 里随机挑一张，输出成
-	 * --cream-bg 变量，登录页和后台共用同一套逻辑，首屏不会闪白。cream 与
-	 * cream-rose 共用这一个图库，换皮肤不用重新传图。
+	 * 壁纸在服务端定：Rose 皮肤用自己的图库 /www/luci-static/cream-rose/bg/
+	 * 里随机挑一张，输出成 --cream-bg 变量，登录页和后台共用同一套逻辑，
+	 * 首屏不会闪白。Cream（淡蓝）与 Rose（暖粉）风格不同，两个图库互相独立。
 	 * 图库为空就不输出变量，由 CSS 的 var() 回落到各自的渐变；只有真有图时才
 	 * 给 <html> 加 data-cream-bg，让主界面也铺满。
 	 */
-	const BG_DIR = '/www/luci-static/cream/bg';
-	const BG_URLBASE = '/luci-static/cream/bg';
+	const BG_DIR = '/www/luci-static/cream-rose/bg';
+	const BG_URLBASE = '/luci-static/cream-rose/bg';
 	const BG_EXTS = ' jpg jpeg png gif webp ';
 
 	function bgSuffix(name) {
@@ -78,9 +78,9 @@
 			return { name: chosen, url: BG_URLBASE + '/' + http.urlencode(chosen) };
 		}
 
-		/* 兼容单图：直接放在主题根目录的 bg.webp */
-		if (fs.access('/www/luci-static/cream/bg.webp'))
-			return { name: 'bg.webp', url: '/luci-static/cream/bg.webp' };
+		/* 兼容单图：直接放在本皮肤主题根目录的 bg.webp */
+		if (fs.access('/www/luci-static/cream-rose/bg.webp'))
+			return { name: 'bg.webp', url: '/luci-static/cream-rose/bg.webp' };
 
 		return null;
 	}
@@ -89,8 +89,8 @@
 
 	try {
 		const ccfg = cursor();
-		const cfixed = (ccfg.get('cream', 'main', 'random') == '0')
-			? ccfg.get('cream', 'main', 'fixed') : null;
+		const cfixed = (ccfg.get('cream', 'rose', 'random') == '0')
+			? ccfg.get('cream', 'rose', 'fixed') : null;
 
 		cream_bg = bgSelect(cfixed);
 	} catch (e) {
