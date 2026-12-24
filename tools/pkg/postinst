@@ -15,6 +15,10 @@ chmod 0755 /www/luci-static/cream/bg 2>/dev/null
 # 打一行状态，装完在 apk 输出里就能看到到底注册上没有
 echo "  luci-theme-cream: luci.themes.Cream=$(uci -q get luci.themes.Cream || echo 未注册)"
 
+# rpcd 只在启动时扫 /usr/libexec/rpcd，新装的对象不重启就 ubus call 不到，
+# 「主题壁纸」页会拿不到图库列表
+/etc/init.d/rpcd reload >/dev/null 2>&1
+
 /etc/init.d/uhttpd reload >/dev/null 2>&1
 /etc/init.d/nginx reload >/dev/null 2>&1
 

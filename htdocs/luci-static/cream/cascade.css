@@ -2724,6 +2724,14 @@ html[data-cream-bg] body {
 	background-attachment: fixed;
 }
 
+/* 有壁纸时：标题这类直接压在照片上的文字加一层白色光晕，
+   免得淡蓝灰字落在亮海面/白云上读不清（卡片内的标题不受影响） */
+html[data-cream-bg] h2,
+html[data-cream-bg] h3,
+html[data-cream-bg] .cream-page-title {
+	text-shadow: 0 1px 0 rgb(255, 255, 255, .92), 0 0 14px rgb(255, 255, 255, .78);
+}
+
 a { color: #2c76d3; text-decoration: none; }
 a:hover { color: var(--cr-pink-d); }
 
@@ -3538,7 +3546,7 @@ input[type="submit"]:hover {
 /* ---------- login page ---------- */
 
 /*
- * 登录页：整屏 Bing 每日壁纸打底，左边一条满高的磨砂竖栏放登录卡片。
+ * 登录页：整屏图库壁纸打底，左边一条满高的磨砂竖栏放登录卡片。
  * 竖栏位置对齐 argon 经典登录页（宽 26rem、距左边 5%、通顶），
  * 但卡片、配色、虚线圆角仍是本主题自己的语言。
  */
@@ -3697,18 +3705,6 @@ input[type="submit"]:hover {
 	outline: none;
 }
 
-/* 右下角标注壁纸来源，压得很淡，不抢视线 */
-#cream-login::after {
-	content: "Bing 每日壁纸";
-	position: fixed;
-	right: 14px;
-	bottom: 10px;
-	font-size: 12px;
-	letter-spacing: .08em;
-	color: rgb(255, 255, 255, .78);
-	text-shadow: 0 1px 3px rgb(23, 50, 77, .45);
-	pointer-events: none;
-}
 
 /* 窄屏：竖栏占满整屏，圆角收掉，避免卡片贴边 */
 @media (max-width: 600px) {

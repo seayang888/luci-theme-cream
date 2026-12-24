@@ -5,7 +5,7 @@
 > **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
 > 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
 >
-> 当前版本 **1.3.3**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
+> 当前版本 **1.3.4**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
 >
 > | 主题名 | 配色 | 说明 |
 > | --- | --- | --- |
@@ -17,9 +17,9 @@
 
 ![preview](docs/preview.png)
 
-登录页（Bing 每日壁纸 + 左侧满高磨砂竖栏，与 argon 主题同位置）：
+登录页（本地图库随机壁纸 + 左侧满高磨砂竖栏，与 argon 主题同位置）：
 
-![login](docs/login.png)
+![login](docs/cream-bg-login.jpg)
 
 `Rose` 配色（暖奶油底 + 玫粉渐变，版式与 Cream 完全一致）：
 
@@ -38,8 +38,8 @@ OpenWrt / ImmortalWrt 的 Web 管理界面（LuCI）换肤主题。整个包只�
   窄屏自动单列，≤854px 手机端侧栏变成抽屉
 - **不破坏功能**：皮肤是叠在官方 bootstrap 样式表之上的一层，
   CBI 表单、表格、状态页、第三方 app 的自定义页面都照常工作
-- **登录页**单独重绘：整屏 Bing 每日壁纸打底，左侧一条满高磨砂竖栏（宽 26rem、距左 5%，与 argon 经典登录页同位置）放登录卡片，卡片仍是本主题的淡蓝圆角虚线风格；壁纸接口挂了两层兜底，断网时退回淡蓝渐变
-- **无外部依赖**：图标用系统 emoji，不加载任何字体/图标 CDN，离线路由器也能正常显示（唯一的外部请求是登录页的 Bing 壁纸，可有可无）
+- **登录页**单独重绘：整屏壁纸打底（来自本机图库，服务端随机选图），左侧一条满高磨砂竖栏（宽 26rem、距左 5%，与 argon 经典登录页同位置）放登录卡片，卡片仍是本主题的淡蓝圆角虚线风格；图库为空时退回各自的渐变
+- **无外部依赖**：图标用系统 emoji，不加载任何字体/图标 CDN，也不请求任何第三方图源（1.3.4 起登录页壁纸改成本机图库，离线路由器完全自足）
 
 ## 安装
 
@@ -166,7 +166,27 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 | --- | --- |
 | 架构 | `Architecture: all`，x86 / ARM / MIPS 通用 |
 | 依赖 | `luci-base`、`luci-theme-bootstrap`（后者作兜底主题，系统默认自带） |
-| 外部请求 | 仅登录页拉一次 Bing 壁纸，挂了自动退回淡蓝渐变 |
+| 外部请求 | 无。壁纸来自本机 `/www/luci-static/cream/bg/`，图库空时用 CSS 渐变兜底 |
+
+## 换壁纸
+
+1.3.4 起壁纸是本机图库，后台「系统 → 主题壁纸」可以直接上传，不再依赖任何外部图源。
+
+- **图库**：`/www/luci-static/cream/bg/`，`Cream` 与 `Rose` 共用同一个图库，换皮肤不用重新传图。
+- **上传**：jpg / jpeg / png / gif / webp，单张 1 KB – 8 MB。文件名、扩展名、大小和文件头都会校验，重名不覆盖。
+- **随机 / 固定**：默认每次刷新随机挑一张（登录页和后台共用同一套逻辑，图在服务端选好，首屏不闪白）；也可以在列表里把某张「设为固定」。
+- **回退**：图库为空时登录页与后台都退回各自的渐变（Cream 淡蓝 / Rose 暖奶油），不会出现白屏。
+
+不想装设置页也行：把图 `scp` 到 `/www/luci-static/cream/bg/` 后 `chmod 644` 即可，效果与上传一致。
+建议 16:9、明亮通透的照片，单张控制在 200~400 KB。
+
+后台「系统 → 主题壁纸」：
+
+![wallpaper](docs/cream-bg-page.jpg)
+
+有图时后台整页也会铺图，卡片仍是不透明白面，压在照片上的标题加了白色光晕：
+
+![overview-bg](docs/cream-bg-overview.jpg)
 
 ## 目录结构
 
@@ -177,11 +197,17 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 │   │   ├── cascade.css                   ← 生成物：bootstrap 基础样式 + 皮肤层
 │   │   └── logo.svg
 │   └── resources/menu-cream.js           侧栏菜单渲染器（图标 / 折叠 / 高亮）
+│   └── resources/view/cream-bg.js        「系统 → 主题壁纸」设置页
 ├── ucode/luci/template/themes/cream/     → /usr/share/ucode/luci/template/themes/cream/
-│   ├── header.ut                         侧栏 + 顶栏 + 内容容器
+│   ├── header.ut                         侧栏 + 顶栏 + 内容容器 + 壁纸选图
 │   ├── footer.ut
 │   └── sysauth.ut                        登录页
-├── root/etc/uci-defaults/80_luci-theme-cream   注册主题并启用
+├── root/                                 → 直接铺到根目录
+│   ├── etc/uci-defaults/80_luci-theme-cream   注册主题、建图库目录、写 /etc/config/cream
+│   └── usr/
+│       ├── libexec/rpcd/luci.cream_bg   图库列表 / 上传落盘 / 删除
+│       ├── share/rpcd/acl.d/luci-theme-cream.json
+│       └── share/luci/menu.d/luci-theme-cream.json
 ├── src/
 │   ├── cascade-base.css                  官方 bootstrap 样式表（Apache-2.0，仅作底座）
 │   └── cream.css                         ★ 皮肤层，改配色就改这里
@@ -225,6 +251,7 @@ ls /usr/share/ucode/luci/template/themes/    # 有内容 = 23.05 及以后的 uc
 
 | 版本 | 变更 |
 | --- | --- |
+| 1.3.4 | 壁纸改成本机图库：登录页不再直连 `bing.biturl.top` / `api.dujin.org`（去掉外部请求），改由 `header.ut` 在服务端从 `/www/luci-static/cream/bg/` 随机选图，两套皮肤共用；新增「系统 → 主题壁纸」上传 / 删除 / 固定（rpcd `luci.cream_bg`，文件名/扩展名/大小/魔数全校验）；有图时后台整页也铺图。打包修正：apk 补 `root/usr`（此前 rpcd/菜单/ACL 没进包）、rpcd 脚本 0755、apk-tools 改固定版本 + sha256 校验、`WORK` 目录白名单、安装后 `rpcd reload`、ipk 去掉 `Provides: luci-theme` |
 | 1.3.3 | favicon 与头像徽章随皮肤换色：`logo.svg` 改由 `tools/build.py` 按 `LOGO_COLORS` 生成（Rose 为 `#fbc9de → #ef93b6`），模板内联 SVG 中心圆点同步换色；之前 Rose 的 tab 图标仍是蓝色 |
 | 1.3.2 | 两套配色统一提饱和：`Cream` 蓝青系饱和度 ×1.34（激活胶囊 `#3b86e2 → #2fa2c2`），`Rose` 饱和度系数提到 1.16、明度映射改为 `0.62l+0.32`（激活胶囊 `#f36185 → #e256a8`）；`retint.py` 增加深色文字保护（l ≤ 42% 转暖灰墨，标题不再发粉）与色值 clamp（修 7 位非法 hex 导致 logo 徽章透明） |
 | 1.3.1 | `Rose` 粉色加重：色相偏移 +110°→+132°，饱和度系数 0.88→1.02 |
