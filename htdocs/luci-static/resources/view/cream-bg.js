@@ -153,7 +153,7 @@ return view.extend({
 				E('td', { 'class': 'td' }, [
 					E('div', {
 						'class': 'cream-bg-thumb',
-						'style': 'background-image:url("%s")'.format(url)
+						'style': 'background-image:url("%s");width:132px;height:74px;border-radius:12px;background-size:cover;background-position:center center;flex:0 0 auto'.format(url)
 					})
 				]),
 				E('td', { 'class': 'td' }, [ f.name ]),
@@ -179,13 +179,7 @@ return view.extend({
 				E('th', { 'class': 'th' }, [ _('大小') ]),
 				E('th', { 'class': 'th' }, [ _('操作') ])
 			])
-		].concat(rows.length ? rows : [
-			E('tr', { 'class': 'tr placeholder' }, [
-				E('td', { 'class': 'td', 'colspan': 4 }, [
-					E('em', [ _('图库还是空的：上传一张，或把图片放到 /www/luci-static/cream/bg/。') ])
-				])
-			])
-		]));
+		].concat(rows));
 
 		return E([
 			E('h2', [ _('主题壁纸') ]),
@@ -193,9 +187,12 @@ return view.extend({
 				E('h3', [ _('图库') ]),
 				E('p', { 'class': 'cbi-section-descr' }, [
 					_('模板每次渲染时从图库随机挑一张（登录页与后台共用，cream / Rose 两套皮肤共用一个图库）。图片只在本机，不请求外网。剩余空间：%s').format(humanSize(avail))
-				]),
-				table
-			]),
+				])
+			].concat(files.length ? [ table ] : [
+				E('p', { 'class': 'cbi-section-descr' }, [
+					E('em', [ _('图库还是空的：上传一张，或把图片放到 /www/luci-static/cream/bg/。') ])
+				])
+			])),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', [ _('上传') ]),
 				E('p', { 'class': 'cbi-section-descr' }, [
