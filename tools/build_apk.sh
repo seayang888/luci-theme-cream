@@ -52,8 +52,8 @@ if [ ! -x "$APK" ]; then
 	# 说明：Alpine APKINDEX 里的 C: 是控制段/数据段的组合校验，不是整包 sha1，
 	# 没法直接拿来比对外层文件，所以用 pin 的方式锁死；升级 apk-tools 时改这两行
 	# （来源：https://dl-cdn.alpinelinux.org/alpine/edge/main/x86_64/）。
-	APK_TOOLS_VER=3.0.15-r0
-	APK_TOOLS_SHA256=34b302336296f19b276e576976347048bc05aef032856059ce1f3f087705dc87
+	APK_TOOLS_VER=3.0.15-r1
+	APK_TOOLS_SHA256=36928484b59f36b321ab5bddc7332f6351c72fab841b53e777e52f9fa1e8a680
 	pkg="apk-tools-static-${APK_TOOLS_VER}.apk"
 	echo ">>> 下载 $pkg"
 	curl -fsSL -o "$CACHE/$pkg" "$ALPINE_BASE/$pkg" || { echo "下载 $pkg 失败" >&2; exit 1; }
