@@ -5,7 +5,7 @@
 > **1.0.6 起配色由「暖奶油 + 粉紫」改为「淡蓝冰感」**：布局、字号、圆角、虚线全部不变，只换色相。
 > 语义色（成功绿 / 警告黄 / 危险红）保持原样，状态识别不受影响。
 >
-> 当前版本 **1.3.8**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
+> 当前版本 **1.3.9**，一个包内含两套配色，装完在「系统 → 语言和界面 → 设计」里随时切换：
 >
 > | 主题名 | 配色 | 说明 |
 > | --- | --- | --- |
@@ -60,7 +60,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 ```
 
 ```sh
-scp luci-theme-cream-1.3.8-r1.apk root@192.168.1.1:/tmp/theme.apk
+scp luci-theme-cream-1.3.9-r1.apk root@192.168.1.1:/tmp/theme.apk
 ssh root@192.168.1.1
 apk add --allow-untrusted /tmp/theme.apk
 ```
@@ -81,7 +81,7 @@ https://github.com/seayang888/luci-theme-cream/releases/latest/download/luci-the
 装到路由器：
 
 ```sh
-scp luci-theme-cream_1.3.8-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
+scp luci-theme-cream_1.3.9-r1_all.ipk root@192.168.1.1:/tmp/theme.ipk
 ssh root@192.168.1.1
 opkg install /tmp/theme.ipk
 ```
@@ -92,7 +92,7 @@ opkg install /tmp/theme.ipk
 > 已经装过旧版本？直接装新包会覆盖升级，`opkg install` 会自动处理版本替换。
 > 早期版本有两个已修复的问题：`1.0.1` 及更早是 Debian `ar` 格式（opkg 报
 > `Malformed package file`）；`1.0.2` 把模板装到了 `/usr/share/ucode/template/`，
-> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.3.8）。
+> 少了一层 `luci`，会显示 `THEME FALLBACK`。请使用 **1.0.3 及以上**（当前最新 1.3.9）。
 
 ### 方式二：自己打包（不需要 OpenWrt SDK）
 
@@ -263,6 +263,7 @@ Rose 皮肤铺自己那张图（暖粉渐变 + 粉调照片）：
 
 | 版本 | 变更 |
 | --- | --- |
+| 1.3.9 | **修「刚登录时的概览还是旧版式，点一下菜单再回来才变新仪表盘」**：登录后第一屏落在 `/cgi-bin/luci/`（LuCI 根路径默认就是概览），而 `ov-dash.js` 之前只认 `/status/overview` 路径，直接提前退出；现在两种路径都识别，登录后首屏即渲染新仪表盘 |
 | 1.3.8 | 修「升到 1.3.7 后浏览器里还是旧概览」：模板引用的 `cascade.css` / `ov-dash.js` 之前没有版本参数，浏览器按启发式缓存继续用旧的 CSS 或早先的 404 结果；现在都带上 `?v=1.3.8`（Cream 与 Rose 两套 header/footer 都改了），升级后刷新即生效 |
 | 1.3.7 | **状态 → 概览仪表盘**：原生四张键值卡换成自建 `#ov-dash`（磁贴 + 双列键值表 + 三栏硬件/转发/服务卡 + 内存·存储·接口细分），每 5s 自行取数重绘（首轮 1.2s 补采一次让速率立刻出来）；取数走新增只读 rpcd 脚本 `luci.cream_ov`（CPU 主频/调频/指令集、hwmon+thermal、RAPL、conntrack、各网卡计数、上游网卡驱动/卸载/RSS、fw4/Flow Offloading/Packet Steering、服务运行状态），其余用 `luci` / `luci-rpc` / `network.interface` 现成接口，ACL 已补；旧卡用 `.ov-hide` 类隐藏（原生 5s 重绘会清掉内联样式）；自建卡片带可记忆的「隐藏 / 显示」按钮；Cream / Rose 共用 `cream/ov-dash.js`，Rose 的配色由 `tools/retint.py` 自动重映射 |
 | 1.3.6 | Cream（淡蓝）与 Rose（暖粉）各自一套壁纸图库：「壁纸 · Cream」页分成两块，分别上传 / 删除 / 随机 / 固定，互不影响；Rose 用 `/www/luci-static/cream-rose/bg/` 与 `/etc/config/cream` 的 `rose` 段，rpcd 各方法新增 `skin` 参数（白名单 cream / rose）。升级时只补 `rose` 段、不复制旧图 |
